@@ -168,7 +168,11 @@
                 feel(d.mood, q);
             } catch (e) {
                 feel('scared');
-                wait.innerHTML = esc(e.message || 'Não consegui responder agora.') + `<div class="acts"><a class="btn btn-sm btn-outline-primary" href="${esc(cfg().front)}abrir.php"><i class="ti ti-ticket me-1"></i>Abrir chamado</a></div>`;
+                // falha de rede ("Load failed", "Failed to fetch"): o servidor pode estar ocupado; oferece tentar de novo
+                const net = /load failed|failed to fetch|networkerror|network request/i.test(String(e.message || ''));
+                wait.innerHTML = esc(net ? 'Não consegui falar com o servidor agora (ele pode estar ocupado). Tente de novo em alguns segundos.' : (e.message || 'Não consegui responder agora.'))
+                    + `<div class="acts">` + (net ? `<button type="button" class="aj-chip" data-aj-ask="${esc(q)}"><i class="ti ti-refresh me-1"></i>Tentar de novo</button>` : '')
+                    + `<a class="btn btn-sm btn-outline-primary" href="${esc(cfg().front)}abrir.php"><i class="ti ti-ticket me-1"></i>Abrir chamado</a></div>`;
             }
             busy = false;
             scroll();

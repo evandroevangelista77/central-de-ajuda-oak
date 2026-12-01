@@ -304,6 +304,12 @@ try {
             $msg = 'Pacote importado. Veja o resultado de cada parte.';
             $go = Menu::url('/front/transferir.php');
             break;
+        case 'training_build':
+            Access::require(Access::canConfigure());
+            $res = \GlpiPlugin\Ajuda\Training::build();
+            $msg = $res ? 'Artigos de ensino gerados: ' . implode('; ', array_map(fn ($p, $r) => (\GlpiPlugin\Ajuda\Training::PLUGINS[$p][0] ?? $p) . ' ' . $r['artigos'] . ' guias + trilha', array_keys($res), $res)) . '.' : 'Nenhum plugin com assistente ativo para gerar artigos.';
+            $go = Menu::url('/front/transferir.php');
+            break;
         case 'innovation_cfg_save':
             Access::require(Access::canConfigure());
             \GlpiPlugin\Ajuda\Innovation::saveCfg($_POST);

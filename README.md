@@ -65,3 +65,8 @@ Os testes criam e apagam os próprios dados (prefixo "Teste AJ").
 
 ## Licença
 GPLv3+.
+
+### Ensino dos plugins e separação de assuntos (0.33)
+- `src/Training.php` gera artigos de ensino (um guia por grupo e a trilha "Como aprender a usar…") a partir do conhecimento que cada plugin mantém para o assistente; `tools/artigos_plugins.php` roda de novo sem duplicar. Em *Levar para outro ambiente*, "Baixar só os artigos de ensino" exporta apenas esses artigos para a produção.
+- Separação rígida: pergunta de outro assunto (por exemplo, chamado dentro do CRM) recebe só o aviso e o caminho certo; um assunto pode incluir outro (`'includes'`).
+

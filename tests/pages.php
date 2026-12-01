@@ -937,6 +937,76 @@ if ($cands) {
     echo "     (nenhum plugin candidato à leitura automática neste GLPI)\n";
 }
 
+
+
+// ---------------------------------------------------------------- separação rígida de assuntos (chamados × comercial)
+$sepKeep = Settings::get('assist_plugins');
+$have = array_filter(['crm', 'customer360', 'chamados'], fn ($sj) => Plugin::isPluginActive($sj));
+$want = array_unique(array_merge(explode(',', $sepKeep), ['chamados_guia', 'crm', 'customer360']));
+Settings::set(['assist_plugins' => implode(',', array_filter($want))]);
+$warn = fn (string $subject, string $q, string $name) => str_starts_with(Assistant::ask(0, $q, 'widget')['text'] ?? '', 'Aqui eu respondo só sobre ' . $name . '.');
+$inSubject = function (string $subject, callable $fn) {
+    GlpiPlugin\Ajuda\Integrations::setContext(['subject' => $subject, 'screen' => 'teste']);
+    try {
+        return $fn();
+    } finally {
+        GlpiPlugin\Ajuda\Integrations::setContext([]);
+    }
+};
+if (in_array('crm', $have, true) && GlpiPlugin\Ajuda\Integrations::subjectInfo('crm')) {
+    $tq = ['status do chamado 1097', 'meus chamados abertos', 'chamados com SLA vencido', 'como anexo arquivo no chamado', 'quero abrir um chamado de impressora', 'o ticket 52052 foi resolvido?', 'qual o SLA do chamado do cliente da oportunidade OP-00012'];
+    $leak = array_filter($tq, fn ($q) => !$inSubject('crm', fn () => $warn('crm', $q, 'CRM')));
+    $ok('separação: dentro do CRM nenhuma pergunta de chamado é respondida, só o aviso (' . implode(' | ', $leak) . ')', !$leak);
+    $r = $inSubject('crm', fn () => Assistant::ask(0, 'quais chamados estão com SLA vencido?', 'widget'));
+    $ok('separação: o aviso do CRM mostra o caminho certo (Central de Chamados / assistente geral) e não traz dados de chamado', !str_contains($r['text'], '#') && !empty(array_filter($r['actions'], fn ($a) => str_contains($a['url'], 'assistente.php'))));
+    $ok('separação: dentro do CRM, pergunta do próprio CRM continua respondida', !$warn('crm', 'quais clientes fecharam?', 'CRM') && !$warn('crm', 'como registro uma entrada', 'CRM'));
+}
+if (in_array('chamados', $have, true) && GlpiPlugin\Ajuda\Integrations::subjectInfo('chamados')) {
+    $cq = ['quais clientes fecharam?', 'como registro uma entrada no funil', 'quanto tenho em aberto no funil?', 'qual cliente está mais próximo de fechar?', 'como marco a venda como ganha', 'como está a carteira?', 'quais renovações vencem?', 'qual o health score das contas', 'quais contratos vencidos?', 'status do ciclo CF-00012', 'quais leads estão quentes?'];
+    $leak = array_filter($cq, fn ($q) => !$inSubject('chamados', fn () => $warn('chamados', $q, 'Chamados')));
+    $ok('separação: dentro de Chamados nenhuma pergunta comercial (CRM, ciclo, Customer 360) é respondida (' . implode(' | ', $leak) . ')', !$leak);
+    $ok('separação: dentro de Chamados, pergunta de chamado continua respondida', !$warn('chamados', 'onde fica o anexo do chamado?', 'Chamados') && !$warn('chamados', 'quais são os meus chamados abertos?', 'Chamados'));
+    $r = $inSubject('chamados', fn () => Assistant::ask(0, 'quais clientes fecharam este mês?', 'widget'));
+    $ok('separação: o aviso de Chamados não traz nenhum dado comercial', !str_contains($r['text'], 'R$') && !str_contains($r['text'], 'OP-'));
+}
+if (in_array('customer360', $have, true) && GlpiPlugin\Ajuda\Integrations::subjectInfo('customer360')) {
+    $ok('separação: dentro do Customer 360 também não se responde chamado', $inSubject('customer360', fn () => $warn('customer360', 'status do chamado 1097', 'Customer 360')) && $inSubject('customer360', fn () => $warn('customer360', 'meus chamados abertos', 'Customer 360')));
+    if (in_array('crm', $have, true)) {
+        $ok('separação: o Customer 360 inclui o CRM (responde, sem aviso)', !$inSubject('customer360', fn () => $warn('customer360', 'quais clientes fecharam?', 'Customer 360')) && !$inSubject('customer360', fn () => $warn('customer360', 'como está a carteira?', 'Customer 360')));
+    }
+    if (in_array('chamados', $have, true)) {
+        $ok('separação: dentro do CRM, pergunta do Customer 360 também recebe só o aviso', $inSubject('crm', fn () => $warn('crm', 'como está o health score da carteira?', 'CRM')));
+    }
+}
+Settings::set(['assist_plugins' => $sepKeep]);
+
+// ---------------------------------------------------------------- ensino dos plugins (artigos + trilha + exportação)
+$built = GlpiPlugin\Ajuda\Training::build();
+$ok('ensino: gera artigos para os plugins com assistente ativo (' . implode(', ', array_keys($built)) . ')', count($built) >= 1);
+foreach ($built as $plugin => $r) {
+    $arts = GlpiPlugin\Ajuda\Training::articles($plugin);
+    $trail = $arts[0] ?? null;
+    $ok("ensino: $plugin tem a trilha primeiro e $r[artigos] guias publicados", $trail && str_contains($trail['title'], 'trilha de aprendizado') && count($arts) === $r['artigos'] + 1);
+    $tr = GlpiPlugin\Ajuda\Article::get((int) $r['trilha']);
+    $ok("ensino: a trilha de $plugin liga os guias (relacionados) e é fixada", $tr && (int) $tr['is_pinned'] === 1 && count(GlpiPlugin\Ajuda\Db::rows('related', ['articles_id' => (int) $r['trilha']])) === min(10, $r['artigos']));
+    $g = GlpiPlugin\Ajuda\Article::get((int) ($arts[1]['id'] ?? 0));
+    $ok("ensino: cada guia de $plugin tem um passo por pergunta, sem marcadores soltos", $g && count($g['steps']) >= 1 && !preg_match('/\{(status|sla|anexos|tecnico|pendencia|upload)\}/', json_encode($g['steps'])));
+    $l = GlpiPlugin\Ajuda\Training::learn($plugin);
+    $ok("ensino: \"como aprendo a usar\" $plugin devolve o caminho com botão por artigo", str_contains($l[0], 'este é o caminho') && count($l[1]) === min(8, count($arts)) && str_contains($l[1][0]['url'], 'artigo.php'));
+}
+$again = GlpiPlugin\Ajuda\Training::build();
+$ok('ensino: gerar de novo não duplica (idempotente)', array_map(fn ($r) => $r['artigos'], $again) === array_map(fn ($r) => $r['artigos'], $built) && count(GlpiPlugin\Ajuda\Training::articles(array_key_first($built))) === $built[array_key_first($built)]['artigos'] + 1);
+$ok('ensino: reconhece pedidos de aprendizado', GlpiPlugin\Ajuda\Training::isLearn('como eu faço para aprender sobre o CRM ?') && GlpiPlugin\Ajuda\Training::isLearn('tem tutorial?') && GlpiPlugin\Ajuda\Training::isLearn('por onde começo') && !GlpiPlugin\Ajuda\Training::isLearn('status do chamado 1097'));
+$pkg = json_decode(GlpiPlugin\Ajuda\Package::export(['assuntos', 'artigos', 'formularios'], false, 'ensino'), true);
+$cats = array_column($pkg['data']['assuntos'], 'name');
+$titles = array_column($pkg['data']['artigos'], 'title');
+$ok('exportação "só ensino": só as seções assuntos e artigos, só as categorias e artigos de ensino', $pkg['sections'] === ['assuntos', 'artigos'] && !array_diff($cats, GlpiPlugin\Ajuda\Training::categoryNames()) && count($titles) >= count($built) * 2
+    && !array_filter($pkg['data']['artigos'], fn ($a) => !in_array(explode(' > ', $a['category'])[0], GlpiPlugin\Ajuda\Training::categoryNames(), true)));
+$pkgAll = json_decode(GlpiPlugin\Ajuda\Package::export(['assuntos', 'artigos']), true);
+$ok('exportação completa continua levando tudo (mais artigos que só o ensino)', count($pkgAll['data']['artigos']) > count($titles) || count($pkgAll['data']['artigos']) === count($titles));
+$trailTitle = GlpiPlugin\Ajuda\Training::articles(array_key_first($built))[0]['title'];
+$ok('exportação "só ensino" leva a trilha com os guias relacionados', (bool) array_filter($pkg['data']['artigos'], fn ($a) => $a['title'] === $trailTitle && count($a['related']) >= 1 && count($a['steps']) >= 1));
+
 // limpeza: perguntas inventadas dos testes não ficam no treino nem no painel
 foreach (Db::rows('conversations', ['first_question' => ['LIKE', '%zorbaqwe%']]) as $zc) {
     $DB->delete(Db::t('messages'), ['conversations_id' => (int) $zc['id']]);

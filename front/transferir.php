@@ -17,9 +17,9 @@ $e = fn ($v) => Ui::e($v);
 // exportar: baixa o arquivo (antes de qualquer saída)
 if (isset($_GET['export'])) {
     $secs = array_map('strval', (array) ($_GET['s'] ?? []));
-    $json = Package::export($secs, !empty($_GET['demo']));
+    $json = Package::export($secs, !empty($_GET['demo']), (string) ($_GET['only'] ?? ''));
     header('Content-Type: application/json; charset=utf-8');
-    header('Content-Disposition: attachment; filename="central-ajuda-pacote-' . date('Y-m-d-His') . '.json"');
+    header('Content-Disposition: attachment; filename="central-ajuda-' . (($_GET['only'] ?? '') === 'ensino' ? 'ensino-plugins' : 'pacote') . '-' . date('Y-m-d-His') . '.json"');
     echo $json;
     return;
 }
@@ -59,6 +59,17 @@ echo "<form method='get' action='" . $e(Menu::url('/front/transferir.php')) . "'
     . $boxes('exp', true)
     . "<label class='form-check'><input class='form-check-input' type='checkbox' name='demo' value='1'><span class='form-check-label'>Incluir dados de demonstração <span class='text-secondary'>(assuntos e artigos marcados como [Demo])</span></span></label>"
     . "</div><div class='card-footer'><button class='btn btn-primary' type='submit'><i class='ti ti-download me-1'></i>Baixar pacote</button></div></form>";
+// ensino dos plugins
+$teach = [];
+foreach (\GlpiPlugin\Ajuda\Training::PLUGINS as $pk => [$pn]) {
+    if (\GlpiPlugin\Ajuda\Training::knowledge($pk)) {
+        $teach[] = $pn . ' (' . count(\GlpiPlugin\Ajuda\Training::articles($pk)) . ' artigos publicados)';
+    }
+}
+echo "<div class='card mt-3'><div class='card-body'><h3 class='card-title'><i class='ti ti-school me-1'></i>Artigos de ensino dos plugins</h3>"
+    . "<div class='small text-secondary mb-2'>Guias passo a passo (um por grupo de assuntos, mais a trilha de aprendizado) gerados a partir do que o assistente de cada plugin sabe: " . $e(implode(', ', $teach) ?: 'nenhum plugin com assistente ativo') . ". Gere ou atualize aqui e leve só estes artigos para a produção.</div>"
+    . "<div class='d-flex flex-wrap gap-2'><form method='post' action='" . $e(Menu::url('/front/action.php')) . "'>" . Menu::csrf() . "<input type='hidden' name='do' value='training_build'><button class='btn btn-outline-primary' type='submit'><i class='ti ti-refresh me-1'></i>Gerar / atualizar os artigos de ensino</button></form>"
+    . "<a class='btn btn-primary' href='" . $e(Menu::url('/front/transferir.php?export=1&only=ensino')) . "'><i class='ti ti-download me-1'></i>Baixar só os artigos de ensino (.json)</a></div></div></div>";
 echo "</div><div class='col-xl-6'>";
 // importar
 echo "<form method='post' enctype='multipart/form-data' action='" . $e(Menu::url('/front/action.php')) . "' class='card'>" . Menu::csrf() . "<input type='hidden' name='do' value='package_import'><div class='card-body'>"

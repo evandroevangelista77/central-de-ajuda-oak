@@ -20,6 +20,8 @@ namespace GlpiPlugin\Ajuda;
  *   - Nas telas do plugin, Embed::assistant(['context' => ['subject' => '<chave>']]) abre o assistente "fechado" nesse
  *     assunto: responde chamado($q, true) e NADA além disso (sem base de artigos, sem chamados, sem formulários). Pergunta de
  *     outro assunto (ex.: chamados) recebe um aviso e o caminho para o lugar certo.
+ *   - 'includes' => ['<assunto>'] (opcional): outros assuntos que este também responde (ex.: o Customer 360 inclui o CRM).
+ *   - SEPARAÇÃO RÍGIDA: pergunta que é de outro assunto (claims dele) e não é deste não é respondida: só o aviso e o caminho certo.
  *   - 'examples' = [[rótulo, ícone, pergunta], ...] ou grupos [['title','icon','chips'=>[...]], ...] (saudação do assunto).
  */
 class Integrations
@@ -124,6 +126,21 @@ class Integrations
         }
         $name = $info['name'];
         $snap = fn (): ?array => self::snapshotOf($info);
+        $general = ['kind' => 'app', 'label' => 'Assistente geral do Portal', 'icon' => 'ti-message-chatbot', 'url' => Menu::url('/front/assistente.php')];
+        // SEPARAÇÃO RÍGIDA: pergunta de outro assunto (ex.: chamado dentro do CRM, comercial dentro de Chamados) nunca é respondida aqui,
+        // nem pela integração nem pelo retrato do momento: só o aviso e o caminho certo
+        $other = self::otherSubject($question, $info['subject'], (array) ($info['integration']['includes'] ?? []));
+        $mine = false;
+        if ($other && is_callable($info['integration']['claims'] ?? null)) {
+            try {
+                $mine = (bool) ($info['integration']['claims'])($question);
+            } catch (\Throwable $e) {
+                $mine = false;
+            }
+        }
+        if ($other && !$mine) {
+            return ['Aqui eu respondo só sobre ' . $name . '. ' . $other['name'] . ' é outro assunto: ' . $other['how'], array_merge($other['actions'], [$general]), $info['chips'], 'offtopic'];
+        }
         // "o que está acontecendo?": o retrato do momento, lido na hora
         if (preg_match('/\b(o que (esta |ta )?(acontecendo|rolando|mudou)|como (esta|estao|anda|andam) (tudo|as coisas|o dia|o movimento|o momento)|me atualiz\w*|me de um (resumo|panorama)|panorama( geral)?|visao geral|situacao (atual|geral|de hoje)|novidades|o que (ha|tem) de novo|resumo (do (momento|dia)|geral|de hoje))\b/', Text::fold($question)) && ($s = $snap())) {
             return [$s[0], $s[1], $s[2] ?: $info['chips'], 'plugin'];
@@ -137,8 +154,7 @@ class Integrations
         if (is_array($r) && isset($r[0]) && is_string($r[0]) && $r[0] !== '') {
             return [$r[0], is_array($r[1] ?? null) ? $r[1] : [], is_array($r[2] ?? null) ? $r[2] : [], 'plugin'];
         }
-        $general = ['kind' => 'app', 'label' => 'Assistente geral do Portal', 'icon' => 'ti-message-chatbot', 'url' => Menu::url('/front/assistente.php')];
-        if (($other = self::otherSubject($question, $info['subject']))) {
+        if ($other) {
             return ['Aqui eu respondo só sobre ' . $name . '. ' . $other['name'] . ' é outro assunto: ' . $other['how'], array_merge($other['actions'], [$general]), $info['chips'], 'offtopic'];
         }
         // nunca em branco: sem resposta exata, mostra o que está acontecendo agora no assunto
@@ -180,10 +196,10 @@ class Integrations
     }
 
     /** A pergunta é de outro assunto conhecido (chamados ou outra integração com assunto próprio)? @return array{name:string,how:string,actions:array}|null */
-    private static function otherSubject(string $question, string $current): ?array
+    private static function otherSubject(string $question, string $current, array $includes = []): ?array
     {
         $f = Text::fold($question);
-        if ($current !== 'chamados' && self::enabled('chamados') && (TicketStatus::detect($question) || preg_match('/\b(chamad\w*|tickets?|incidentes?)\b/u', $f))) {
+        if ($current !== 'chamados' && !in_array('chamados', $includes, true) && self::enabled('chamados') && (TicketStatus::detect($question) || preg_match('/\b(chamad\w*|tickets?|incidentes?)\b/u', $f))) {
             $actions = [];
             $apps = Apps::visible();
             if (isset($apps['chamados']['url'])) {
@@ -193,7 +209,7 @@ class Integrations
         }
         foreach (self::external() as $k => $d) {
             $sub = (string) ($d['subject'] ?? '');
-            if ($sub === '' || $sub === $current || !self::enabled($k) || !is_callable($d['claims'] ?? null)) {
+            if ($sub === '' || $sub === $current || in_array($sub, $includes, true) || !self::enabled($k) || !is_callable($d['claims'] ?? null)) {
                 continue;
             }
             try {

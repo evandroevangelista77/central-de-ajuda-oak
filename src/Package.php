@@ -48,8 +48,13 @@ class Package
     // ================================================================ exportar
 
     /** Monta o pacote (JSON) com as partes escolhidas. */
-    public static function export(array $sections, bool $demo = false): string
+    /**
+     * @param string $only '' = tudo; 'ensino' = só os artigos de ensino dos plugins (e os assuntos deles), para levar à produção.
+     */
+    public static function export(array $sections, bool $demo = false, string $only = ''): string
     {
+        $sections = $only === 'ensino' ? ['assuntos', 'artigos'] : $sections;
+        self::$only = $only;
         $sections = array_values(array_intersect(array_keys(self::SECTIONS), $sections));
         $p = ['type' => self::TYPE, 'version' => 1, 'plugin' => PLUGIN_AJUDA_VERSION, 'exported_at' => date('c'), 'from' => (string) ($GLOBALS['CFG_GLPI']['url_base'] ?? ''),
             'sections' => $sections, 'data' => []];
@@ -87,10 +92,16 @@ class Package
         return $id > 0 ? implode(' > ', array_map(fn ($c) => $c['name'], Category::path($id))) : '';
     }
 
+    /** Filtro da exportação em andamento ('' ou 'ensino'). */
+    private static string $only = '';
+
     private static function exportCategories(bool $demo): array
     {
         $out = [];
         foreach (Db::rows('categories', $demo ? [] : ['is_demo' => 0], ['parent_id ASC', 'rank ASC', 'id ASC']) as $c) {
+            if (self::$only === 'ensino' && !in_array($c['name'], Training::categoryNames(), true)) {
+                continue;
+            }
             $out[] = ['path' => self::catPath((int) $c['id']), 'name' => $c['name'], 'parent' => self::catPath((int) $c['parent_id']), 'description' => $c['description'],
                 'icon' => $c['icon'], 'color' => $c['color'], 'rank' => (int) $c['rank'], 'itil' => self::itilPath((int) $c['itilcategories_id']),
                 'checklist' => $c['checklist'], 'keywords' => $c['keywords'], 'is_active' => (int) $c['is_active']];
@@ -112,7 +123,9 @@ class Package
             $titles[(int) $a['id']] = $a['title'];
         }
         $out = [];
-        foreach (Db::rows('articles', ($demo ? [] : ['is_demo' => 0]) + ['NOT' => ['status' => 'archived']], ['id ASC']) as $a) {
+        $teach = self::$only === 'ensino' ? array_map('intval', array_column(Db::rows('categories', ['name' => Training::categoryNames()]), 'id')) : [];
+        $filter = self::$only === 'ensino' ? ['categories_id' => $teach ?: [0]] : [];
+        foreach (Db::rows('articles', ($demo ? [] : ['is_demo' => 0]) + ['NOT' => ['status' => 'archived']] + $filter, ['id ASC']) as $a) {
             $steps = array_map(fn ($s) => ['title' => $s['title'], 'body' => $s['body']], Db::rows('steps', ['articles_id' => (int) $a['id']], ['rank ASC']));
             $rel = array_values(array_filter(array_map(fn ($r) => $titles[(int) $r['related_id']] ?? '', Db::rows('related', ['articles_id' => (int) $a['id']]))));
             $out[] = ['title' => $a['title'], 'category' => self::catPath((int) $a['categories_id']), 'summary' => $a['summary'], 'audience' => $a['audience'],

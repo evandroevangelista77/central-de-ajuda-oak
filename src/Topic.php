@@ -19,7 +19,7 @@ class Topic
     public const STRONG = 4.1;
 
     private const EXTERNAL = '/(\b\d+\s*(\+|\-|\*|x|\/|mais|menos|vezes|dividido( por)?)\s*\d+\b)|^(quanto|qto|qnt)\s+(e|eh|da|sao|vale|faz)\s+\d'
-        . '|\b(piada|charada|adivinha\w*|receita|bolo|lasanha|churrasco|horoscopo|signo|futebol|campeonato|brasileirao|copa do mundo|libertadores|placar|novela|bbb|big brother'
+        . '|\b(piada|charada|adivinha\w*|receita|bolo|lasanha|churrasco|horoscopo|signo|futebol|campeonato|brasileirao|copa( do mundo)?|quem (ganhou|venceu|vai ganhar)|libertadores|placar|novela|bbb|big brother'
         . '|filme|filmes|netflix|letra da musica|cantor|cantora|previsao do tempo|vai chover|temperatura (de|em|amanha|hoje)|capital d[aeo]s?|presidente d[aeo]s?|quem descobriu|quem inventou'
         . '|quantos anos tem|loteria|mega.?sena|jogo do bicho|namorad\w*|poema|poesia|conte uma historia|cante|signo d\w+|tabuada|raiz quadrada)\b/u';
 
