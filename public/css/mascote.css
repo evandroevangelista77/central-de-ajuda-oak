@@ -1,0 +1,273 @@
+/* Mascote do assistente da OAK e o balão de fala — Central de Ajuda.
+   A árvore é o logo da OAK colorido (copa verde, tronco marrom), com brilho em volta, balanço e folhas soltas. */
+.ajm {
+    --ajm-w: 150px; --ajm-ink: #14241a;
+    position: relative; width: var(--ajm-w); height: calc(var(--ajm-w) * .74); cursor: pointer; transform-origin: 50% 100%; flex: none;
+}
+.ajm-sway { position: absolute; inset: 0; transform-origin: 51% 100%; animation: ajm-wind 4.2s ease-in-out infinite; }
+@keyframes ajm-wind { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg) skewX(-.6deg); } }
+.ajm-tree {
+    position: absolute; inset: 0; background: url(../img/oak-color.png) center / contain no-repeat;
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, .35)) drop-shadow(0 0 calc(var(--ajm-w) * .05) rgba(235, 255, 215, .45));
+}
+/* brilho em volta da copa (pulsa devagar) */
+.ajm-glow {
+    position: absolute; left: -12%; right: -12%; top: -14%; height: 92%; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(closest-side, rgba(255, 255, 235, .32), rgba(215, 250, 200, .14) 50%, transparent 76%);
+    animation: ajm-glow 3.6s ease-in-out infinite;
+}
+@keyframes ajm-glow { 0%, 100% { opacity: .5; transform: scale(.97); } 50% { opacity: .85; transform: scale(1.03); } }
+/* folhas balançando */
+.ajm-leaf {
+    position: absolute; width: calc(var(--ajm-w) * .085 * var(--s, 1)); height: calc(var(--ajm-w) * .085 * var(--s, 1));
+    pointer-events: none; opacity: 0; animation: ajm-leaf var(--t, 6s) ease-in-out var(--d, 0s) infinite;
+}
+.ajm-leaf svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .3)); }
+@keyframes ajm-leaf {
+    0% { opacity: 0; transform: translate(0, 0) rotate(0); }
+    10% { opacity: 1; }
+    30% { transform: translate(calc(var(--ajm-w) * .05), calc(var(--ajm-w) * .1)) rotate(55deg); }
+    55% { transform: translate(calc(var(--ajm-w) * -.05), calc(var(--ajm-w) * .22)) rotate(-25deg); }
+    80% { opacity: .9; transform: translate(calc(var(--ajm-w) * .04), calc(var(--ajm-w) * .34)) rotate(70deg); }
+    100% { opacity: 0; transform: translate(calc(var(--ajm-w) * -.02), calc(var(--ajm-w) * .44)) rotate(10deg); }
+}
+.ajm-face { position: absolute; left: 50%; top: 27%; width: 43%; height: 36%; transform: translateX(-50%); }
+.ajm-eye {
+    position: absolute; top: 20%; width: 34%; height: 80%; background: #fff; border: max(2px, calc(var(--ajm-w) * .016)) solid var(--ajm-ink);
+    border-radius: 50%; overflow: hidden; animation: ajm-blink 4.5s infinite;
+}
+.ajm-eye.l { left: 9%; } .ajm-eye.r { right: 9%; }
+.ajm-pupil { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; background: var(--ajm-ink); border-radius: 50%; transition: transform .12s; }
+.ajm-pupil::after { content: ""; position: absolute; left: 18%; top: 18%; width: 30%; height: 30%; border-radius: 50%; background: #fff; }
+.ajm-brow { position: absolute; top: 0; width: 31%; height: 10%; border-radius: 3px; background: var(--ajm-ink); transition: transform .25s; }
+.ajm-brow.l { left: 11%; transform: rotate(-8deg); } .ajm-brow.r { right: 11%; transform: rotate(8deg); }
+.ajm.talk .ajm-brow.l { transform: translateY(-60%) rotate(-14deg); } .ajm.talk .ajm-brow.r { transform: translateY(-60%) rotate(14deg); }
+.ajm-mouth { position: absolute; left: 50%; bottom: -18%; width: 25%; height: 20%; margin-left: -12.5%; border-bottom: max(2px, calc(var(--ajm-w) * .02)) solid var(--ajm-ink); border-radius: 0 0 12px 12px; }
+.ajm.talk .ajm-mouth { animation: ajm-talk .35s ease-in-out 6; }
+
+.ajm.enter { animation: ajm-in .9s cubic-bezier(.2, 1.4, .4, 1) both; }
+.ajm.idle { animation: ajm-bob 3.2s ease-in-out infinite; }
+.ajm.wiggle { animation: ajm-wiggle .8s ease-in-out; }
+.ajm.jump { animation: ajm-jump .6s ease-out; }
+@keyframes ajm-in { 0% { transform: translateY(120%) scale(.6); opacity: 0; } 60% { opacity: 1; } 75% { transform: translateY(-6%) scale(1.04); } 100% { transform: none; } }
+@keyframes ajm-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-5px) rotate(-1.2deg); } }
+@keyframes ajm-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-7deg); } 40% { transform: rotate(6deg); } 60% { transform: rotate(-4deg); } 80% { transform: rotate(2deg); } }
+@keyframes ajm-jump { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(0) scale(1.08, .9); } 60% { transform: translateY(-22px) scale(.96, 1.05); } }
+@keyframes ajm-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes ajm-talk { 50% { height: 6%; } }
+@media (prefers-reduced-motion: reduce) { .ajm, .ajm * { animation: none !important; } }
+
+/* balão de fala (amarelo-claro, como um bilhete) */
+.ajm-say {
+    position: relative; background: #fffbe6; color: #2b2b2b; border: 1px solid #e9d98b; border-radius: 14px;
+    padding: .75rem .9rem .65rem; box-shadow: 0 14px 30px rgba(0, 0, 0, .28); font-size: .9rem; line-height: 1.45;
+    opacity: 0; transform: translateY(8px) scale(.97); transition: opacity .25s, transform .25s;
+}
+.ajm-say.on { opacity: 1; transform: none; }
+.ajm-say::after {
+    content: ""; position: absolute; right: 56px; bottom: -9px; width: 16px; height: 16px; background: #fffbe6;
+    border-right: 1px solid #e9d98b; border-bottom: 1px solid #e9d98b; transform: rotate(45deg);
+}
+.ajm-say b { display: block; margin-bottom: .15rem; color: #1b1b1b; }
+.ajm-say .muted { display: block; margin-top: .3rem; color: #6b6b6b; font-size: .78rem; }
+.ajm-say .acts { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .6rem; }
+.ajm-say .acts button { border: 1px solid #c9b860; background: #fff; color: #2b2b2b; border-radius: 6px; padding: .25rem .6rem; font-size: .8rem; cursor: pointer; }
+.ajm-say .acts button:hover { border-color: #1f7fc4; }
+.ajm-say .acts button.pri { background: #1f7fc4; border-color: #1f7fc4; color: #fff; }
+.ajm-say .x { position: absolute; top: .3rem; right: .45rem; border: 0; background: none; color: #888; cursor: pointer; font-size: 1.1rem; line-height: 1; }
+
+/* mascote embutido numa tela (ex.: Assistente): balão à esquerda, mascote à direita */
+.ajm-inline { display: flex; align-items: flex-end; gap: .4rem; margin-bottom: 1rem; padding: 1.2rem 2rem 2.4rem 0; }
+.ajm-inline .ajm-say { flex: 1 1 auto; margin-bottom: 2.2rem; }
+.ajm-inline .ajm-say::after { right: -9px; bottom: 18px; transform: rotate(-45deg); }
+
+/* aviso "precisa de ajuda?" no canto da tela */
+.ajm-dock { position: fixed; right: 1.2rem; bottom: .8rem; z-index: 1060; display: flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
+.ajm-dock .ajm-say { width: min(320px, calc(100vw - 2rem)); margin-right: .4rem; }
+body:has(.aj-fab) .ajm-dock { bottom: 9.6rem; }
+.ajm.ajm-out { animation: ajm-outk .35s ease-in forwards; }
+@keyframes ajm-outk { to { transform: translateY(110%) scale(.7); opacity: 0; } }
+
+/* variante "rosto" para os avatares do assistente: a árvore inteira da OAK, solta (sem círculo), com olhos grandes */
+.ajm.av .ajm-tree { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)) drop-shadow(0 0 4px rgba(235, 255, 215, .45)); }
+.ajm.av .ajm-leaf { display: none; }
+.ajm.av .ajm-glow { left: -6%; right: -6%; }
+.ajm.av .ajm-face { top: 20%; width: 58%; height: 46%; }
+.ajm.av .ajm-eye { border-width: max(1.5px, calc(var(--ajm-w) * .03)); }
+.ajm.av .ajm-brow { height: 9%; }
+.ajm.av .ajm-mouth { bottom: -16%; border-bottom-width: max(1.5px, calc(var(--ajm-w) * .03)); }
+.ajm.av.idle { animation: none; }
+.ajm.av.talk { animation: ajm-nod .5s ease-in-out 2; }
+@keyframes ajm-nod { 50% { transform: translateY(-6%) rotate(-3deg); } }
+
+/* rosto do mascote nos avatares do assistente (substitui o logo parado) */
+.aj-bot-av[data-ajm], .aj-top-bot .av:not(.ajm)[data-ajm] { background: none !important; box-shadow: none !important; overflow: visible; }
+.aj-fab[data-ajm]::before { display: none !important; }
+/* botão "Precisa de ajuda?" = a árvore sem fundo + balão de fala ao lado (sem a pílula azul) */
+.aj-fab[data-ajm] {
+    background: none !important; box-shadow: none !important; padding: 0 !important; border-radius: 0 !important;
+    flex-direction: row-reverse; align-items: flex-end; gap: .1rem; color: inherit;
+}
+.aj-fab[data-ajm] .aj-fab[data-ajm] .ajm.av.idle, .aj-fab[data-ajm] .ajm.av { animation: ajm-bob 3.2s ease-in-out infinite; }
+.aj-fab[data-ajm] .aj-fab[data-ajm] .ajm.av .ajm-leaf { display: block; }
+.aj-fab[data-ajm] > span:not(.ajm) {
+    position: relative; margin-bottom: 2.6rem; padding: .5rem .85rem; border-radius: 14px;
+    background: #fffbe6; color: #2b2b2b; border: 1px solid #e9d98b; font-weight: 600; font-size: .9rem; white-space: nowrap;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, .3); transition: transform .15s;
+}
+.aj-fab[data-ajm] > span:not(.ajm)::after {
+    content: ""; position: absolute; right: -8px; bottom: 12px; width: 14px; height: 14px; background: #fffbe6;
+    border-right: 1px solid #e9d98b; border-bottom: 1px solid #e9d98b; transform: rotate(-45deg);
+}
+.aj-fab[data-ajm]:hover > span:not(.ajm) { transform: translateY(-2px); }
+.aj-fab[data-ajm]:focus-visible { outline: none; }
+.aj-fab[data-ajm]:focus-visible > span:not(.ajm) { outline: 2px solid #1f7fc4; outline-offset: 2px; }
+/* respostas do chat sem rosto nem logo ao lado */
+.aj-msg.bot::before { display: none !important; }
+.aj-msg.bot { margin-left: 0 !important; }
+.aj-bot-av[data-ajm], .aj-top-bot .av:not(.ajm)[data-ajm] { width: auto !important; height: auto !important; border-radius: 0 !important; }
+/* o estilo antigo do cartão da página inicial (.aj-top-bot .av) não pode pegar no próprio mascote */
+.aj-top-bot .ajm.av {
+    background: none !important; box-shadow: none !important; border-radius: 0 !important;
+    width: var(--ajm-w) !important; height: calc(var(--ajm-w) * .74) !important; display: block;
+}
+/* o chat em janela abre acima da árvore */
+body:has(.aj-fab[data-ajm]) .aj-pop[data-aj-pop] { bottom: 9.6rem; }
+
+/* espaço para o brilho e as folhas não serem cortados na borda da tela */
+.aj-fab[data-ajm] { right: 2rem !important; bottom: 1.6rem !important; }
+.ajm-dock { right: 2rem; }
+.aj-chat-head .aj-bot-av[data-ajm] { padding: .2rem .3rem; }
+/* telas do GLPI com o assistente no canto (formulários): espaço no fim para a árvore não cobrir o botão Enviar */
+body.aj-has-assist .page-body, body.aj-has-assist main { padding-bottom: 10rem; }
+
+/* orientação campo a campo nos formulários do GLPI */
+.aj-fieldtip { position: fixed; right: 2rem; bottom: 9.8rem; z-index: 1061; width: min(360px, calc(100vw - 2rem)); }
+.aj-fieldtip b { font-size: .92rem; }
+.aj-fieldtip .req { font-size: .66rem; font-weight: 700; padding: .05rem .4rem; border-radius: 999px; background: #fde2e1; color: #b42318; vertical-align: middle; margin-left: .25rem; }
+.aj-fieldtip .rule, .aj-fieldtip .ex { display: block; margin-top: .4rem; font-size: .84rem; }
+.aj-fieldtip .rule { color: #7a4b00; }
+.aj-fieldtip .ex { color: #44533a; }
+.aj-fieldtip .muted a { color: #1f7fc4; }
+.aj-fieldtip::after { right: 80px; }
+.aj-qhelp { border: 0; background: none; padding: 0 .15rem; color: var(--tblr-primary); cursor: pointer; font-size: 1rem; vertical-align: middle; }
+.aj-qhelp:hover { color: var(--tblr-primary-darken, var(--tblr-primary)); transform: scale(1.1); }
+
+/* humores: sorriso (de vez em quando e quando acha a resposta), susto (quando não acha nada), cochilo (parado) */
+.ajm-face::before, .ajm-face::after {   /* bochechas coradas do sorriso */
+    content: ""; position: absolute; top: 78%; width: 16%; height: 14%; border-radius: 50%; background: rgba(255, 120, 120, .55);
+    opacity: 0; transition: opacity .3s; pointer-events: none;
+}
+.ajm-face::before { left: -4%; } .ajm-face::after { right: -4%; }
+.ajm-z { position: absolute; right: 14%; top: 4%; pointer-events: none; font: 800 calc(var(--ajm-w) * .11)/1 system-ui, sans-serif; color: #dff3ff; opacity: 0; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.ajm-drop { position: absolute; right: 24%; top: 26%; width: calc(var(--ajm-w) * .045); height: calc(var(--ajm-w) * .065); background: #8fd3ff; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; opacity: 0; pointer-events: none; }
+.ajm-mouth, .ajm-eye, .ajm-pupil { transition: all .25s; }
+
+/* sorriso */
+.ajm.m-smile .ajm-mouth { width: 40%; margin-left: -20%; height: 34%; bottom: -26%; background: #7a2f2f; border: max(2px, calc(var(--ajm-w) * .018)) solid var(--ajm-ink); border-top-width: 0; border-radius: 0 0 999px 999px; animation: none; }
+.ajm.m-smile .ajm-eye { height: 62%; top: 30%; border-radius: 50% 50% 45% 45% / 30% 30% 70% 70%; }
+.ajm.m-smile .ajm-brow.l { transform: translateY(-40%) rotate(-12deg); } .ajm.m-smile .ajm-brow.r { transform: translateY(-40%) rotate(12deg); }
+.ajm.m-smile .ajm-face::before, .ajm.m-smile .ajm-face::after { opacity: 1; }
+.ajm.m-smile .ajm-sway { animation: ajm-happy .9s ease-in-out 2, ajm-wind 4.2s ease-in-out .9s infinite; }
+@keyframes ajm-happy { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) translateY(-3%); } 75% { transform: rotate(4deg) translateY(-3%); } }
+
+/* susto */
+.ajm.m-scared .ajm-eye { transform: scale(1.22); animation: none; }
+.ajm.m-scared .ajm-pupil { width: 26%; height: 26%; margin: -13% 0 0 -13%; transform: none !important; }
+.ajm.m-scared .ajm-brow.l { transform: translateY(-120%) rotate(12deg); } .ajm.m-scared .ajm-brow.r { transform: translateY(-120%) rotate(-12deg); }
+.ajm.m-scared .ajm-mouth { width: 16%; margin-left: -8%; height: 24%; bottom: -28%; border: max(2px, calc(var(--ajm-w) * .02)) solid var(--ajm-ink); border-radius: 50%; background: #3b1414; animation: none; }
+.ajm.m-scared .ajm-drop { animation: ajm-drop 1.4s ease-in .2s 2; }
+.ajm.m-scared .ajm-sway { animation: ajm-shake .45s ease-in-out 2, ajm-wind 4.2s ease-in-out .9s infinite; }
+.ajm.m-scared .ajm-glow { opacity: .3; }
+@keyframes ajm-shake { 0%, 100% { transform: translate(0); } 15% { transform: translate(0, -9%) scale(1.03, .97); } 30% { transform: translateX(-3%); } 50% { transform: translateX(3%); } 70% { transform: translateX(-2%); } 85% { transform: translateX(2%); } }
+@keyframes ajm-drop { 0% { opacity: 0; transform: translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(calc(var(--ajm-w) * .14)); } }
+
+/* cochilo */
+.ajm.m-sleep .ajm-eye { height: 10%; top: 58%; animation: none; background: transparent; border-width: 0; border-bottom: max(2px, calc(var(--ajm-w) * .02)) solid var(--ajm-ink); border-radius: 0 0 50% 50%; }
+.ajm.m-sleep .ajm-pupil { opacity: 0; }
+.ajm.m-sleep .ajm-brow.l { transform: translateY(60%) rotate(4deg); } .ajm.m-sleep .ajm-brow.r { transform: translateY(60%) rotate(-4deg); }
+.ajm.m-sleep .ajm-mouth { width: 12%; margin-left: -6%; height: 12%; bottom: -20%; border: max(2px, calc(var(--ajm-w) * .016)) solid var(--ajm-ink); border-radius: 50%; animation: ajm-snore 3.4s ease-in-out infinite; }
+.ajm.m-sleep .ajm-sway { animation: ajm-breathe 3.4s ease-in-out infinite; }
+.ajm.m-sleep .ajm-glow { animation-duration: 6.8s; opacity: .35; }
+.ajm.m-sleep .ajm-leaf { animation-play-state: paused; opacity: 0; }
+.ajm.m-sleep .ajm-z { animation: ajm-z 3.4s ease-out infinite; animation-delay: var(--zd, 0s); }
+.ajm.m-sleep.idle { animation: none; }
+@keyframes ajm-breathe { 0%, 100% { transform: rotate(-3deg) scale(1, 1); } 50% { transform: rotate(-3deg) scale(1.02, .975) translateY(2%); } }
+@keyframes ajm-snore { 50% { transform: scale(1.5); } }
+@keyframes ajm-z { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--ajm-w) * .14), calc(var(--ajm-w) * -.22)) scale(1.25); } }
+/* acordando: espreguiça */
+.ajm.m-wake .ajm-sway { animation: ajm-wake .8s ease-out; }
+@keyframes ajm-wake { 0% { transform: rotate(-3deg); } 40% { transform: scale(.97, 1.08) translateY(-4%); } 100% { transform: none; } }
+/* rostinho pequeno (avatares): sem Zzz e sem gota, só a cara */
+.ajm.av .ajm-z, .ajm.av .ajm-drop { display: none; }
+.ajm.av.m-sleep .ajm-eye { border-bottom-width: max(2px, calc(var(--ajm-w) * .045)); height: 16%; }
+.ajm.av.m-sleep .ajm-mouth { border-width: max(1.5px, calc(var(--ajm-w) * .03)); }
+
+/* sorriso mostrando os dentes */
+.ajm.m-smile .ajm-mouth { overflow: hidden; }
+.ajm.m-smile .ajm-mouth::before {
+    content: ""; position: absolute; left: 6%; right: 6%; top: 0; height: 44%; background: #fff; border-radius: 0 0 5px 5px;
+    background-image: linear-gradient(90deg, transparent 24%, rgba(0, 0, 0, .28) 25%, transparent 27%, transparent 49%, rgba(0, 0, 0, .28) 50%, transparent 52%, transparent 74%, rgba(0, 0, 0, .28) 75%, transparent 77%);
+}
+.ajm.m-smile .ajm-mouth::after { content: ""; position: absolute; left: 28%; right: 28%; bottom: 0; height: 30%; background: #e46a6a; border-radius: 50% 50% 0 0; }
+.ajm.av.m-smile .ajm-mouth::before { background-image: none; }
+
+/* com sono (antes do cochilo): olhos pesados e um bocejo */
+.ajm.m-sleepy .ajm-eye { animation: none; height: 46%; top: 50%; border-radius: 30% 30% 50% 50% / 15% 15% 85% 85%; }
+.ajm.m-sleepy .ajm-pupil { transform: translateY(25%) !important; }
+.ajm.m-sleepy .ajm-brow.l { transform: translateY(45%) rotate(6deg); } .ajm.m-sleepy .ajm-brow.r { transform: translateY(45%) rotate(-6deg); }
+.ajm.m-sleepy .ajm-mouth { width: 18%; margin-left: -9%; border: max(2px, calc(var(--ajm-w) * .018)) solid var(--ajm-ink); border-radius: 50%; background: #3b1414; animation: ajm-yawn 2.6s ease-in-out infinite; }
+.ajm.m-sleepy .ajm-sway { animation: ajm-nodoff 2.6s ease-in-out infinite; }
+@keyframes ajm-yawn { 0%, 100% { height: 8%; bottom: -18%; } 40%, 60% { height: 34%; bottom: -34%; } }
+@keyframes ajm-nodoff { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-2.5deg) translateY(2%); } }
+
+/* cochilo: "z z Z Z" subindo */
+.ajm.m-sleep .ajm-z { font-size: calc(var(--ajm-w) * .12); }
+.ajm-z:nth-of-type(3), .ajm-z:nth-of-type(4) { font-size: calc(var(--ajm-w) * .15); }
+
+/* despertando: olhos arregalados um instante */
+.ajm.m-wake .ajm-eye { transform: scale(1.18); animation: none; }
+.ajm.m-wake .ajm-brow.l { transform: translateY(-90%) rotate(-10deg); } .ajm.m-wake .ajm-brow.r { transform: translateY(-90%) rotate(10deg); }
+
+/* expressões novas (Configuração → Expressões do assistente): emoji acima da copa, caras e movimentos extras */
+.ajm-emoji {
+    position: absolute; left: 62%; top: -14%; font-size: calc(var(--ajm-w) * .2); line-height: 1; pointer-events: none; opacity: 0;
+    transform: translateY(20%) scale(.4); filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .35)); z-index: 2;
+}
+.ajm-emoji.on { animation: ajm-emoji 2.4s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+@keyframes ajm-emoji { 0% { opacity: 0; transform: translateY(20%) scale(.4); } 18% { opacity: 1; transform: translateY(-10%) scale(1.15); }
+    30% { transform: translateY(0) scale(1); } 85% { opacity: 1; transform: translateY(-6%) scale(1); } 100% { opacity: 0; transform: translateY(-30%) scale(.9); } }
+.ajm.av .ajm-emoji { font-size: calc(var(--ajm-w) * .34); top: -30%; left: 58%; }
+/* piscadinha */
+.ajm.m-wink .ajm-eye.r { animation: none; height: 10%; top: 58%; background: transparent; border-width: 0; border-bottom: max(2px, calc(var(--ajm-w) * .02)) solid var(--ajm-ink); border-radius: 0 0 50% 50%; }
+.ajm.m-wink .ajm-eye.r .ajm-pupil { opacity: 0; }
+.ajm.m-wink .ajm-mouth { width: 30%; margin-left: -15%; height: 24%; border-radius: 0 0 999px 999px; }
+.ajm.m-wink .ajm-brow.r { transform: translateY(40%) rotate(-4deg); }
+/* apaixonado: olhos de coração */
+.ajm.m-love .ajm-eye { animation: ajm-beat .7s ease-in-out infinite; }
+.ajm.m-love .ajm-pupil { background: #e0245e; border-radius: 0; width: 40%; height: 40%; margin: -14% 0 0 -20%; transform: rotate(45deg) !important; }
+.ajm.m-love .ajm-pupil::before, .ajm.m-love .ajm-pupil::after { content: ""; position: absolute; width: 100%; height: 100%; border-radius: 50%; background: #e0245e; }
+.ajm.m-love .ajm-pupil::before { left: -50%; top: 0; } .ajm.m-love .ajm-pupil::after { left: 0; top: -50%; }
+.ajm.m-love .ajm-face::before, .ajm.m-love .ajm-face::after { opacity: 1; }
+.ajm.m-love .ajm-mouth { width: 30%; margin-left: -15%; height: 22%; border-radius: 0 0 999px 999px; }
+@keyframes ajm-beat { 50% { transform: scale(1.12); } }
+/* triste */
+.ajm.m-sad .ajm-mouth { border-bottom: 0; border-top: max(2px, calc(var(--ajm-w) * .02)) solid var(--ajm-ink); border-radius: 12px 12px 0 0; bottom: -26%; }
+.ajm.m-sad .ajm-brow.l { transform: translateY(20%) rotate(14deg); } .ajm.m-sad .ajm-brow.r { transform: translateY(20%) rotate(-14deg); }
+.ajm.m-sad .ajm-pupil { transform: translateY(22%) !important; }
+/* movimentos extras */
+.ajm.shake { animation: ajm-shake2 .9s ease-in-out; }
+.ajm.spin { animation: ajm-spin .9s cubic-bezier(.4, 0, .2, 1); }
+.ajm.nod { animation: ajm-nod 0.5s ease-in-out 2; }
+@keyframes ajm-shake2 { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5%) rotate(-3deg); } 40%, 80% { transform: translateX(5%) rotate(3deg); } }
+@keyframes ajm-spin { 0% { transform: rotateY(0); } 100% { transform: rotateY(360deg); } }
+
+/* balão responsivo: em coluna estreita (ex.: lateral da tela do Assistente) o balão vai para cima da árvore,
+   na largura toda, com a ponta apontando para baixo; com espaço, fica ao lado como antes */
+.ajm-inline { container-type: inline-size; flex-wrap: wrap; }
+.ajm-inline .ajm-say { min-width: 0; }
+@container (max-width: 520px) {
+    .ajm-inline > .ajm-say { flex: 1 1 100%; margin: 0 0 .9rem; font-size: .92rem; line-height: 1.5; }
+    .ajm-inline > .ajm-say::after { right: auto; left: 50%; bottom: -9px; margin-left: -8px; transform: rotate(45deg); }
+    .ajm-inline > .ajm { margin: 0 auto; }
+}
