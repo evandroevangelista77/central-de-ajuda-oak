@@ -73,6 +73,12 @@ $ok("sugere trocar Impressão por Rede ({$s['confidence']}%)", $s['suggest'] && 
 $s2 = Classifier::suggest('quixotrede quixotrede conexão remota parou', $itil1);
 $ok('não sugere quando a categoria escolhida já é a certa', !$s2['suggest']);
 
+// palavra "null" no texto (ex.: comandos PowerShell com $null) não quebra o índice de busca (GLPI 11)
+$nullArt = Article::save(0, ['title' => "$tag Encaminhar e-mail com PowerShell", 'categories_id' => $c1, 'summary' => 'Use $null para limpar o campo.', 'audience' => 'tech',
+    'keywords' => 'null, NULL, powershell'], [['title' => 'Comando', 'body' => 'Set-Mailbox -ForwardingAddress $null']], 'draft');
+$ok('artigo com a palavra "null" é indexado (GLPI 11 não troca por vazio)', $nullArt > 0 && countElementsInTable(Db::t('terms'), ['articles_id' => $nullArt, 'term' => ['LIKE', 'nul_']]) === 1);
+Article::delete($nullArt);
+
 // ---------------------------------------------------------------- assistente
 $ans = Assistant::ask(0, "$tag não consigo conectar na minha vpn", 'portal');
 $conv = (int) $ans['conversation'];

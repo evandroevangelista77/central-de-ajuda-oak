@@ -54,7 +54,9 @@ class Db
         foreach (array_chunk($rows, $chunk) as $part) {
             $vals = [];
             foreach ($part as $r) {
-                $vals[] = '(' . implode(',', array_map(fn ($v) => is_int($v) || is_float($v) ? (string) $v : \DBmysql::quoteValue((string) $v), $r)) . ')';
+                // texto sempre entre aspas: o quoteValue do GLPI 11 transforma a palavra "null"/"NULL" em NULL (o índice de
+                // busca de um artigo com "$null" falhava com "Column 'term' cannot be null")
+                $vals[] = '(' . implode(',', array_map(fn ($v) => is_int($v) || is_float($v) ? (string) $v : "'" . $DB->escape((string) $v) . "'", $r)) . ')';
             }
             $DB->doQuery($head . implode(',', $vals));
         }

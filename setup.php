@@ -12,7 +12,7 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Ajuda\Access;
 use GlpiPlugin\Ajuda\Menu;
 
-define('PLUGIN_AJUDA_VERSION', '0.30.1');
+define('PLUGIN_AJUDA_VERSION', '0.30.2');
 define('PLUGIN_AJUDA_MIN_GLPI', '11.0.0');
 define('PLUGIN_AJUDA_MAX_GLPI', '12.0.99');
 
