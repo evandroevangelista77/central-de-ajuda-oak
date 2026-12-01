@@ -14,6 +14,13 @@ namespace GlpiPlugin\Ajuda;
  *   ];
  *
  * O administrador liga ou desliga cada um; o que não está ligado o assistente não consulta.
+ *
+ * ASSUNTO PRÓPRIO (ex.: CRM): a integração pode declarar 'subject' => '<chave>' (+ 'subject_name', 'examples').
+ *   - Na conversa geral do Portal ela responde só quando a pergunta é claramente dela (chamado($q) sem o 2º argumento).
+ *   - Nas telas do plugin, Embed::assistant(['context' => ['subject' => '<chave>']]) abre o assistente "fechado" nesse
+ *     assunto: responde chamado($q, true) e NADA além disso (sem base de artigos, sem chamados, sem formulários). Pergunta de
+ *     outro assunto (ex.: chamados) recebe um aviso e o caminho para o lugar certo.
+ *   - 'examples' = [[rótulo, ícone, pergunta], ...] ou grupos [['title','icon','chips'=>[...]], ...] (saudação do assunto).
  */
 class Integrations
 {
@@ -42,6 +49,164 @@ class Integrations
         return self::$context;
     }
 
+
+    // ------------------------------------------------------------------ assuntos (telas que "fecham" o assistente)
+
+    /** Assunto da tela de onde veio a pergunta ('' = conversa geral). Só vale se a integração do assunto existe e está ligada. */
+    public static function subject(): string
+    {
+        $s = (string) (self::$context['subject'] ?? '');
+        return ($s !== '' && self::subjectInfo($s)) ? $s : '';
+    }
+
+    /**
+     * Dados do assunto (integração registrada e ligada): chave, nome, ícone, cor, exemplos (grupos de atalhos) e a integração.
+     * @return array{subject:string,key:string,name:string,icon:string,color:string,groups:array,chips:array,integration:array}|null
+     */
+    public static function subjectInfo(string $subject): ?array
+    {
+        if ($subject === '') {
+            return null;
+        }
+        foreach (self::external() as $k => $d) {
+            if ((string) ($d['subject'] ?? '') !== $subject || !self::enabled($k)) {
+                continue;
+            }
+            $ex = $d['examples'] ?? [];
+            $ex = is_callable($ex) ? $ex() : $ex;
+            $groups = [];
+            $chips = [];
+            foreach ((array) $ex as $row) {
+                if (is_array($row) && isset($row['chips'])) {
+                    $groups[] = ['title' => (string) ($row['title'] ?? ''), 'icon' => (string) ($row['icon'] ?? 'ti-point'), 'chips' => (array) $row['chips']];
+                    $chips = array_merge($chips, (array) $row['chips']);
+                } elseif (is_array($row) && count($row) >= 3) {
+                    $chips[] = ['label' => (string) $row[0], 'icon' => (string) $row[1], 'ask' => (string) $row[2]];
+                } elseif (is_array($row) && isset($row['label'], $row['ask'])) {
+                    $chips[] = $row + ['icon' => 'ti-help-circle'];
+                }
+            }
+            if (!$groups && $chips) {
+                $groups[] = ['title' => 'Dúvidas sobre ' . ($d['subject_name'] ?? $d['name']), 'icon' => (string) $d['icon'], 'chips' => $chips];
+            }
+            // atalhos curtos para as respostas ("e agora?"): até 3 de cada grupo, no máximo 6
+            $sample = [];
+            foreach ($groups as $g) {
+                $sample = array_merge($sample, array_slice($g['chips'], 0, 3));
+            }
+            return ['subject' => $subject, 'key' => $k, 'name' => (string) ($d['subject_name'] ?? $d['name']), 'icon' => (string) $d['icon'], 'color' => (string) $d['color'],
+                'groups' => $groups, 'chips' => array_slice($sample, 0, 6), 'all_chips' => $chips, 'integration' => $d];
+        }
+        return null;
+    }
+
+    /** Assuntos disponíveis (integrações ligadas que declaram 'subject'): [chave => nome]. */
+    public static function subjects(): array
+    {
+        $out = [];
+        foreach (self::external() as $k => $d) {
+            if (!empty($d['subject']) && self::enabled($k)) {
+                $out[(string) $d['subject']] = (string) ($d['subject_name'] ?? $d['name']);
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Pergunta feita numa tela de assunto fechado: só a integração do assunto responde.
+     * @return array{0:string,1:array,2:array,3:string} texto, ações, atalhos, resultado (plugin | none | offtopic)
+     */
+    public static function answerInSubject(string $question): array
+    {
+        $info = self::subjectInfo(self::subject());
+        if (!$info) {
+            return ['', [], [], 'none'];
+        }
+        $name = $info['name'];
+        $snap = fn (): ?array => self::snapshotOf($info);
+        // "o que está acontecendo?": o retrato do momento, lido na hora
+        if (preg_match('/\b(o que (esta |ta )?(acontecendo|rolando|mudou)|como (esta|estao|anda|andam) (tudo|as coisas|o dia|o movimento|o momento)|me atualiz\w*|me de um (resumo|panorama)|panorama( geral)?|visao geral|situacao (atual|geral|de hoje)|novidades|o que (ha|tem) de novo|resumo (do (momento|dia)|geral|de hoje))\b/', Text::fold($question)) && ($s = $snap())) {
+            return [$s[0], $s[1], $s[2] ?: $info['chips'], 'plugin'];
+        }
+        $r = null;
+        try {
+            $r = ($info['integration']['answer'])($question, true);
+        } catch (\Throwable $e) {
+            trigger_error('Central de Ajuda: integração ' . $info['key'] . ' falhou: ' . $e->getMessage(), E_USER_WARNING);
+        }
+        if (is_array($r) && isset($r[0]) && is_string($r[0]) && $r[0] !== '') {
+            return [$r[0], is_array($r[1] ?? null) ? $r[1] : [], is_array($r[2] ?? null) ? $r[2] : [], 'plugin'];
+        }
+        $general = ['kind' => 'app', 'label' => 'Assistente geral do Portal', 'icon' => 'ti-message-chatbot', 'url' => Menu::url('/front/assistente.php')];
+        if (($other = self::otherSubject($question, $info['subject']))) {
+            return ['Aqui eu respondo só sobre ' . $name . '. ' . $other['name'] . ' é outro assunto: ' . $other['how'], array_merge($other['actions'], [$general]), $info['chips'], 'offtopic'];
+        }
+        // nunca em branco: sem resposta exata, mostra o que está acontecendo agora no assunto
+        if (($s = $snap())) {
+            return ['Não achei exatamente isso no assunto ' . $name . ', mas veja o que está acontecendo agora:' . "\n\n" . $s[0], array_merge($s[1], [$general]), $s[2] ?: $info['chips'], 'none'];
+        }
+        return ['Não encontrei isso no assunto ' . $name . ". Nesta tela eu respondo só sobre {$name} e não uso a base de outros assuntos."
+            . "\nTente perguntar de outro jeito (por exemplo, citando a tela, o cliente ou o código da oportunidade), escolha uma das dúvidas abaixo ou, se a pergunta for de outro assunto, use o assistente geral do Portal.",
+            [$general], $info['chips'], 'none'];
+    }
+
+    /** Retrato do momento do assunto: [texto, ações, atalhos] (callable 'snapshot' da integração) ou null. */
+    private static function snapshotOf(array $info): ?array
+    {
+        $fn = $info['integration']['snapshot'] ?? null;
+        if (!is_callable($fn)) {
+            return null;
+        }
+        try {
+            $r = $fn();
+            return is_array($r) && isset($r[0]) && is_string($r[0]) && $r[0] !== '' ? [$r[0], (array) ($r[1] ?? []), (array) ($r[2] ?? [])] : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /** Uma linha com o momento do assunto (callable 'pulse'), para a saudação. */
+    public static function pulseOf(array $info): string
+    {
+        $fn = $info['integration']['pulse'] ?? null;
+        if (!is_callable($fn)) {
+            return '';
+        }
+        try {
+            return trim((string) $fn());
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+
+    /** A pergunta é de outro assunto conhecido (chamados ou outra integração com assunto próprio)? @return array{name:string,how:string,actions:array}|null */
+    private static function otherSubject(string $question, string $current): ?array
+    {
+        $f = Text::fold($question);
+        if ($current !== 'chamados' && self::enabled('chamados') && (TicketStatus::detect($question) || preg_match('/\b(chamad\w*|tickets?|incidentes?)\b/u', $f))) {
+            $actions = [];
+            $apps = Apps::visible();
+            if (isset($apps['chamados']['url'])) {
+                $actions[] = ['kind' => 'app', 'label' => 'Abrir a Central de Chamados', 'icon' => 'ti-ticket', 'url' => (string) $apps['chamados']['url']];
+            }
+            return ['name' => 'Chamados', 'how' => 'pergunte no assistente geral do Portal (ele informa o status e orienta) ou abra a Central de Chamados.', 'actions' => $actions];
+        }
+        foreach (self::external() as $k => $d) {
+            $sub = (string) ($d['subject'] ?? '');
+            if ($sub === '' || $sub === $current || !self::enabled($k) || !is_callable($d['claims'] ?? null)) {
+                continue;
+            }
+            try {
+                if (($d['claims'])($question)) {
+                    return ['name' => (string) ($d['subject_name'] ?? $d['name']), 'how' => 'pergunte no assistente geral do Portal ou na tela desse assunto.', 'actions' => []];
+                }
+            } catch (\Throwable $e) {
+                // claims quebrado não derruba o assistente
+            }
+        }
+        return null;
+    }
+
     /** Chaves ligadas pelo administrador. */
     public static function enabledKeys(): array
     {
@@ -68,6 +233,15 @@ class Integrations
                 // registro quebrado de outro plugin não derruba o assistente
             }
         }
+        // leitura automática: qualquer outro plugin ativo pode ser ligado sem código (Reader)
+        try {
+            foreach (Reader::candidates() as $plugin => $app) {
+                $d = Reader::registration($plugin, $app);
+                $out[$d['key']] = $d;
+            }
+        } catch (\Throwable $e) {
+            // sem leitura automática, o resto segue
+        }
         return $out;
     }
 
@@ -79,12 +253,13 @@ class Integrations
     {
         $out = [];
         foreach (self::BUILTIN + self::external() as $k => $d) {
-            $out[$k] = ['name' => $d['name'], 'icon' => $d['icon'], 'color' => $d['color'], 'desc' => $d['desc'], 'ready' => true, 'on' => self::enabled($k)];
+            $out[$k] = ['name' => $d['name'], 'icon' => $d['icon'], 'color' => $d['color'], 'desc' => $d['desc'], 'ready' => true, 'on' => self::enabled($k),
+                'subject' => !empty($d['subject']) ? (string) ($d['subject_name'] ?? $d['name']) : '', 'auto' => !empty($d['auto'])];
         }
         foreach (Apps::catalog() as $k => $a) {
             // só plugins ativos (as telas nativas do GLPI e a própria Central ficam de fora)
             $plugin = (string) ($a['plugin'] ?? '');
-            if ($plugin === '' || $plugin === 'ajuda' || isset($out[$k]) || isset($out[$plugin]) || !\Plugin::isPluginActive($plugin)) {
+            if ($plugin === '' || $plugin === 'ajuda' || isset($out[$k]) || isset($out[$plugin]) || isset($out[Reader::PREFIX . $plugin]) || !\Plugin::isPluginActive($plugin)) {
                 continue;
             }
             $out[$k] = ['name' => (string) $a['name'], 'icon' => (string) $a['icon'], 'color' => (string) $a['color'],

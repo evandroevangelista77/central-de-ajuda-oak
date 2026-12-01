@@ -674,8 +674,8 @@ $res = Assistant::ask(0, "status do chamado $tid1", 'portal');
 $ok('configuração: com Chamados desligado em "O assistente conversa com", ele não consulta chamados', !str_contains($res['text'], "Chamado #$tid1:"));
 Settings::set(['assist_plugins' => $keep]);
 $opts = GlpiPlugin\Ajuda\Integrations::options();
-$ok('configuração: Chamados aparece ligável e os demais sistemas do Portal como "em breve"', !empty($opts['chamados']['ready'])
-    && (count(array_filter($opts, fn ($o) => !$o['ready'])) > 0 || count(GlpiPlugin\Ajuda\Apps::catalog()) <= 1));
+$ok('configuração: Chamados aparece ligável e os demais sistemas do Portal como "em breve" ou "leitura automática"', !empty($opts['chamados']['ready'])
+    && (count(array_filter($opts, fn ($o) => !$o['ready'])) > 0 || count(array_filter($opts, fn ($o) => !empty($o['auto']))) > 0 || count(GlpiPlugin\Ajuda\Apps::catalog()) <= 1));
 $c0 = Assistant::ask(0, "chamados abertos da $etag", 'portal');
 $r2 = Assistant::ask((int) $c0['conversation'], 'zorbaqwe xptoleque', 'portal');
 $ok('assunto novo e curto não herda a pergunta anterior (só quando o assistente perguntou algo)', !str_contains($r2['text'], 'Chamados de') && !str_starts_with($r2['text'], 'Você faz isso em'));
@@ -842,6 +842,100 @@ $ok('IA: provedor compatível sem endereço e modelo não liga', !Settings::aiEn
 Settings::setAiKey('', 'openai');
 Settings::setAiKey('', 'azure');
 Settings::set($keepAi);
+
+// ---------------------------------------------------------------- assunto fechado (ex.: telas do CRM)
+global $PLUGIN_HOOKS;
+$keepAssist = Settings::get('assist_plugins');
+$hadHook = $PLUGIN_HOOKS['ajuda_assist']['zorbasubj'] ?? null;
+$PLUGIN_HOOKS['ajuda_assist']['zorbasubj'] = fn () => [
+    'key' => 'zorbasubj', 'subject' => 'zorbasubj', 'subject_name' => 'Zorba', 'name' => 'Zorba: teste de assunto', 'icon' => 'ti-flask', 'color' => '#10b981', 'desc' => 'teste',
+    'answer' => fn (string $q, bool $strict = false): ?array => str_contains(Text::fold($q), 'zorbaresposta') ? ['Resposta do assunto Zorba.', [['kind' => 'app', 'label' => 'Ir', 'icon' => 'ti-flask', 'url' => '/x']], [['label' => 'Outra', 'icon' => 'ti-help', 'ask' => 'zorbaresposta 2']]] : null,
+    'claims' => fn (string $q): bool => str_contains(Text::fold($q), 'zorbaresposta'),
+    'snapshot' => fn (): ?array => ($GLOBALS['zorbaSnap'] ?? false) ? ['SNAP TEXTO do momento', [['kind' => 'app', 'label' => 'Ver', 'icon' => 'ti-eye', 'url' => '/snap']], []] : null,
+    'pulse' => fn (): string => '3 coisas acontecendo',
+    'examples' => fn (): array => [['title' => 'Dúvidas de teste', 'icon' => 'ti-flask', 'chips' => [['label' => 'Pergunta 1', 'icon' => 'ti-help', 'ask' => 'zorbaresposta um']]]],
+];
+GlpiPlugin\Ajuda\Integrations::setContext(['subject' => 'zorbasubj']);
+$ok('assunto: desligado em Configuração, o assunto não vale (conversa geral) e o botão não aparece', GlpiPlugin\Ajuda\Integrations::subject() === '' && GlpiPlugin\Ajuda\Embed::assistant(['context' => ['subject' => 'zorbasubj']]) === '');
+Settings::set(['assist_plugins' => $keepAssist . ',zorbasubj']);
+$ok('assunto: ligado, o contexto vira assunto fechado e a lista de assuntos o traz', GlpiPlugin\Ajuda\Integrations::subject() === 'zorbasubj' && (GlpiPlugin\Ajuda\Integrations::subjects()['zorbasubj'] ?? '') === 'Zorba');
+$opt = GlpiPlugin\Ajuda\Integrations::options();
+$ok('assunto: a configuração mostra a integração com "assunto próprio"', ($opt['zorbasubj']['subject'] ?? '') === 'Zorba');
+$emb = GlpiPlugin\Ajuda\Embed::assistant(['context' => ['subject' => 'zorbasubj', 'screen' => 'x']]);
+$ok('assunto: o botão da tela traz o rótulo, o contexto e os dados do assunto', str_contains($emb, 'Dúvida sobre Zorba?') && str_contains($emb, "data-subject='zorbasubj'") && str_contains($emb, 'data-subject-name=') && str_contains($emb, 'data-ctx='));
+$g = Assistant::greeting();
+$ok('assunto: a saudação é só do assunto (sem "Navegar no GLPI") e traz os atalhos dele', str_contains($g['text'], 'só sobre Zorba') && ($g['groups'][0]['chips'][0]['ask'] ?? '') === 'zorbaresposta um' && ($g['subject']['key'] ?? '') === 'zorbasubj' && count($g['groups']) === 1);
+$r = Assistant::ask(0, 'zorbaresposta como faço', 'widget');
+$ok('assunto: pergunta do assunto é respondida pela integração, com ações e atalhos', $r['text'] === 'Resposta do assunto Zorba.' && ($r['actions'][0]['label'] ?? '') === 'Ir' && ($r['chips'][0]['label'] ?? '') === 'Outra' && !$r['sources']);
+$r = Assistant::ask(0, 'status do chamado 1097', 'widget');
+$ok('assunto: pergunta de chamado recebe aviso de outro assunto e não é respondida com dados de chamado', str_starts_with($r['text'], 'Aqui eu respondo só sobre Zorba. Chamados é outro assunto') && !str_contains($r['text'], 'Chamado #1097:') && !empty(array_filter($r['actions'], fn ($a) => str_contains($a['url'], 'assistente.php'))));
+$r = Assistant::ask(0, 'meus chamados abertos e pendentes', 'widget');
+$ok('assunto: "meus chamados" também não é respondido', str_starts_with($r['text'], 'Aqui eu respondo só sobre Zorba.'));
+$any = Search::query('impressora', 3);
+$r = Assistant::ask(0, 'a impressora não imprime', 'widget');
+$GLOBALS['zorbaSnap'] = true;
+$r = Assistant::ask(0, 'a impressora não imprime', 'widget');
+$ok('assunto: sem resposta exata, nunca em branco: mostra o que está acontecendo agora no assunto', str_starts_with($r['text'], 'Não achei exatamente isso no assunto Zorba, mas veja o que está acontecendo agora:') && str_contains($r['text'], 'SNAP TEXTO do momento') && !$r['sources']);
+$r = Assistant::ask(0, 'o que está acontecendo agora?', 'widget');
+$ok('assunto: "o que está acontecendo?" devolve o retrato do momento, com os botões dele', str_starts_with($r['text'], 'SNAP TEXTO do momento') && ($r['actions'][0]['label'] ?? '') === 'Ver');
+foreach (['me dê um panorama', 'como está tudo?', 'resumo geral', 'me atualize'] as $mq) {
+    $ok("assunto: \"$mq\" também devolve o momento", str_starts_with(Assistant::ask(0, $mq, 'widget')['text'], 'SNAP TEXTO'));
+}
+$ok('assunto: a saudação traz o momento (pulso) do assunto', str_contains(Assistant::greeting()['text'], 'Agora: 3 coisas acontecendo.'));
+$GLOBALS['zorbaSnap'] = false;
+$r = Assistant::ask(0, 'a impressora não imprime', 'widget');
+$ok('assunto: pergunta que a base geral responderia NÃO usa artigos nem chamado guiado', str_starts_with($r['text'], 'Não encontrei isso no assunto Zorba') && !$r['sources'] && !array_filter($r['actions'], fn ($a) => ($a['kind'] ?? '') === 'ticket' || ($a['kind'] ?? '') === 'ticket_go') && count($r['chips']) >= 1);
+$r = Assistant::ask(0, 'quanto é 2 mais 2', 'widget');
+$ok('assunto: pergunta fora do contexto também fica no assunto', str_starts_with($r['text'], 'Não encontrei isso no assunto Zorba'));
+$r = Assistant::ask(0, 'obrigado, resolveu!', 'widget');
+$ok('assunto: agradecimento continua funcionando', str_starts_with($r['text'], 'De nada'));
+GlpiPlugin\Ajuda\Integrations::setContext([]);
+$ok('conversa geral: sem assunto, a saudação volta ao normal e o chamado continua respondido', str_contains(Assistant::greeting()['text'], 'Diga o que precisa fazer') && GlpiPlugin\Ajuda\Integrations::subject() === ''
+    && !str_starts_with(Assistant::ask(0, 'status do chamado 99999999', 'portal')['text'], 'Aqui eu respondo só sobre'));
+$r = Assistant::ask(0, 'zorbaresposta no portal', 'portal');
+$ok('conversa geral: a integração do assunto também responde no Portal quando a pergunta é dela', $r['text'] === 'Resposta do assunto Zorba.');
+Settings::set(['assist_plugins' => $keepAssist]);
+GlpiPlugin\Ajuda\Integrations::setContext([]);
+if ($hadHook === null) {
+    unset($PLUGIN_HOOKS['ajuda_assist']['zorbasubj']);
+} else {
+    $PLUGIN_HOOKS['ajuda_assist']['zorbasubj'] = $hadHook;
+}
+
+
+// ---------------------------------------------------------------- leitura automática de plugins (Reader)
+$cands = GlpiPlugin\Ajuda\Reader::candidates();
+$ok('leitor: plugins com assistente próprio (CRM, Customer 360, Chamados) não entram na leitura automática', !array_intersect(['crm', 'customer360', 'chamados'], array_keys($cands)));
+if ($cands) {
+    $pl = array_key_first($cands);
+    $keepAuto = Settings::get('assist_plugins');
+    $opts = GlpiPlugin\Ajuda\Integrations::options();
+    $ok("leitor: o plugin $pl aparece na configuração como leitura automática, desligado", !empty($opts['auto_' . $pl]['auto']) && empty($opts['auto_' . $pl]['on']) && !isset($opts[$pl]));
+    $ok("leitor: desligado, o assunto $pl não existe e a tela não ganha botão", GlpiPlugin\Ajuda\Integrations::subjectInfo($pl) === null);
+    Settings::set(['assist_plugins' => $keepAuto . ',auto_' . $pl]);
+    GlpiPlugin\Ajuda\Integrations::setContext(['subject' => $pl]);
+    $ok("leitor: ligado, $pl vira assunto próprio", GlpiPlugin\Ajuda\Integrations::subject() === $pl);
+    $tabs = GlpiPlugin\Ajuda\Reader::tables($pl);
+    $ok('leitor: lê as tabelas do plugin (sem as de configuração) e descobre rótulo/situação/data', count($tabs) >= 1 && !array_filter(array_keys($tabs), fn ($t) => preg_match('/_(config|settings|logs?)$/', $t)));
+    $snap = GlpiPlugin\Ajuda\Reader::snapshot($pl);
+    $ok('leitor: retrato do momento mostra o que existe (ou diz que ainda não há registros), com botões', $snap && (str_starts_with($snap[0], 'Agora no') || str_contains($snap[0], 'ainda não tem registros')));
+    $r = Assistant::ask(0, 'o que está acontecendo agora?', 'widget');
+    $ok('leitor: "o que está acontecendo?" responde com os dados do plugin', $r['text'] === $snap[0] || str_starts_with($r['text'], 'Agora no') || str_contains($r['text'], 'ainda não tem registros'));
+    $r = Assistant::ask(0, 'zorbaqwe xptoleque blablabla', 'widget');
+    $ok('leitor: pergunta sem sentido nunca fica em branco (devolve o retrato do plugin)', str_starts_with($r['text'], 'Não achei exatamente isso no assunto') && strlen($r['text']) > 80);
+    $r = Assistant::ask(0, 'como eu uso este plugin?', 'widget');
+    $ok('leitor: "como usar" ensina (descrição, artigos da base e botões)', strlen($r['text']) > 30 && !str_starts_with($r['text'], 'Não encontrei'));
+    $r = Assistant::ask(0, 'onde fica cada tela?', 'widget');
+    $ok('leitor: "onde fica" mostra as telas', !empty($r['actions']));
+    $g = Assistant::greeting();
+    $ok('leitor: a saudação traz o momento e os atalhos do plugin', str_contains($g['text'], 'Agora:') && count($g['groups'][0]['chips']) >= 3);
+    $r = Assistant::ask(0, 'status do chamado 1097', 'widget');
+    $ok('leitor: pergunta de chamado continua de fora', !str_contains($r['text'], 'Chamado #1097:'));
+    Settings::set(['assist_plugins' => $keepAuto]);
+    GlpiPlugin\Ajuda\Integrations::setContext([]);
+} else {
+    echo "     (nenhum plugin candidato à leitura automática neste GLPI)\n";
+}
 
 // limpeza: perguntas inventadas dos testes não ficam no treino nem no painel
 foreach (Db::rows('conversations', ['first_question' => ['LIKE', '%zorbaqwe%']]) as $zc) {

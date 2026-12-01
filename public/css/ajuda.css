@@ -665,3 +665,8 @@ form:has(select[data-aj-ai-provider] option[value='gemini']:checked) .aj-ai-box[
 form:has(select[data-aj-ai-provider] option[value='grok']:checked) .aj-ai-box[data-aj-ai='grok'] { display: flex !important; }
 form:has(select[data-aj-ai-provider] option[value='azure']:checked) .aj-ai-box[data-aj-ai='azure'] { display: flex !important; }
 form:has(select[data-aj-ai-provider] option[value='custom']:checked) .aj-ai-box[data-aj-ai='custom'] { display: flex !important; }
+
+/* assunto fechado do assistente (ex.: CRM): etiqueta no topo do chat */
+.aj-subj { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap;
+  color: var(--c, var(--tblr-primary)); background: color-mix(in srgb, var(--c, var(--tblr-primary)) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--tblr-primary)) 40%, transparent); }
+.aj-subj .ti { font-size: 1rem; }

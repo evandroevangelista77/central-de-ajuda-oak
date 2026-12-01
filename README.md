@@ -52,6 +52,11 @@ $PLUGIN_HOOKS['ajuda_assist']['minha_chave'] = fn () => [ 'key' => 'minha_chave'
 ```
 Detalhes no capítulo 22 do manual.
 
+### Assunto fechado, momento e leitura automática (0.31 e 0.32)
+- Um plugin pode ser um **assunto próprio** do assistente: declara `'subject'`, `'subject_name'`, `'examples'` e `'claims'` no gancho e abre o chat fechado nas suas telas com `Embed::assistant(['context' => ['subject' => 'minha_chave']])`. Nesse modo o assistente responde só com a integração (não usa artigos, chamados nem formulários) e avisa quando a pergunta é de outro assunto.
+- `'snapshot'` e `'pulse'` entregam o **retrato do momento** ("o que está acontecendo?") e a linha "Agora: …" da saudação; sem resposta exata o assistente mostra o momento em vez de ficar em branco.
+- **Leitura automática:** em *Configuração → O assistente conversa com*, qualquer plugin ativo sem assistente próprio pode ser ligado sem código: o assistente lê as tabelas do plugin (registros, situações, mais recentes), responde "quantos/quais/onde fica/como usar" e o botão de dúvidas aparece nas telas do plugin. Só lê quem tem o direito do plugin, respeita entidades e nunca mostra colunas sensíveis.
+
 ## Testes
 ```bash
 sudo -u www-data env GLPI_ROOT=/var/www/glpi php plugins/ajuda/tests/pages.php

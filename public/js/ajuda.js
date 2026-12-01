@@ -98,13 +98,19 @@
         if (root.dataset.ready) return root._aj;
         root.dataset.ready = '1';
         const channel = root.dataset.channel || 'portal';
-        root.innerHTML = `<div class="aj-chat-head"><span class="aj-bot-av"><i class="ti ti-message-chatbot"></i></span><div class="flex-grow-1"><b>${esc(cfg().bot)}</b><small>Leva você ao sistema certo ou à resposta na base de conhecimento</small></div>`
+        // assunto fechado (ex.: telas do CRM): o chat responde só sobre ele, e a conversa guardada é a do assunto
+        const subjName = root.dataset.subjectName || '';
+        const subjKey = root.dataset.subject || '';
+        root.innerHTML = `<div class="aj-chat-head"><span class="aj-bot-av"><i class="ti ti-message-chatbot"></i></span><div class="flex-grow-1"><b>${esc(cfg().bot)}</b>`
+            + (subjName ? `<small>Só respondo sobre este assunto</small></div><span class="aj-subj" style="--c:${esc(root.dataset.subjectColor || '#3b82f6')}" title="Assunto desta conversa"><i class="ti ${esc(root.dataset.subjectIcon || 'ti-tag')}"></i>${esc(subjName)}</span>`
+                : `<small>Leva você ao sistema certo ou à resposta na base de conhecimento</small></div>`)
             + (channel === 'widget' ? '<button type="button" class="btn-close" data-aj-close aria-label="Fechar"></button>' : '') + `</div>`
             + `<div class="aj-chat-log" aria-live="polite"></div><form class="aj-chat-form"><textarea class="form-control" rows="1" maxlength="1500" placeholder="Escreva sua dúvida..." aria-label="Sua pergunta"></textarea><button class="btn btn-primary" type="submit" aria-label="Enviar"><i class="ti ti-send"></i></button></form>`;
         const log = root.querySelector('.aj-chat-log');
         const ta = root.querySelector('textarea');
         const form = root.querySelector('form');
-        let conv = Number(sessionStorage.getItem('aj-conv-' + channel) || 0);
+        const convKey = 'aj-conv-' + channel + (subjKey ? '-' + subjKey : '');
+        let conv = Number(sessionStorage.getItem(convKey) || 0);
         let busy = false;
 
         const scroll = () => { log.scrollTop = log.scrollHeight; };
@@ -157,7 +163,7 @@
                 const d = await postJson('assist.php', Object.assign({do: 'ask', q, conv, channel}, root.dataset.formId ? {form: root.dataset.formId} : {}, root.dataset.ctx ? {ctx: root.dataset.ctx} : {}));
                 if (!d.ok) throw new Error(d.error || 'Falha ao responder.');
                 conv = d.conversation;
-                sessionStorage.setItem('aj-conv-' + channel, String(conv));
+                sessionStorage.setItem(convKey, String(conv));
                 wait.innerHTML = botHtml(d);
                 feel(d.mood, q);
             } catch (e) {
@@ -197,13 +203,13 @@
                 b.disabled = true;
                 const d = await postJson('assist.php', {do: 'resolved', conv});
                 add('bot', esc(d.text || 'Obrigado!'));
-                sessionStorage.removeItem('aj-conv-' + channel);
+                sessionStorage.removeItem(convKey);
                 conv = 0;
             }
             if (e.target.closest('[data-aj-close]')) root.closest('[data-aj-pop]')?.setAttribute('hidden', '');
         });
         // a saudação fica sempre no topo (quando o chat abre já perguntando, a resposta pode chegar antes dela)
-        getJson('assist.php', {greet: 1}).then((d) => {
+        getJson('assist.php', Object.assign({greet: 1}, root.dataset.ctx ? {ctx: root.dataset.ctx} : {})).then((d) => {
             if (!d.ok) return;
             const had = log.children.length > 0;
             const g = add('bot', botHtml({text: d.text, chips: d.chips, groups: d.groups}));

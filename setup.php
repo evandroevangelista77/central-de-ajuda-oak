@@ -12,7 +12,7 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Ajuda\Access;
 use GlpiPlugin\Ajuda\Menu;
 
-define('PLUGIN_AJUDA_VERSION', '0.30.2');
+define('PLUGIN_AJUDA_VERSION', '0.32.0');
 define('PLUGIN_AJUDA_MIN_GLPI', '11.0.0');
 define('PLUGIN_AJUDA_MAX_GLPI', '12.0.99');
 
@@ -71,6 +71,7 @@ function plugin_init_ajuda(): void
         $css[] = 'css/mascote.css';
         $js[]  = 'js/mascote.js';
         $js[]  = 'js/formassist.js';   // assistente no preenchimento dos formulários do GLPI
+        $js[]  = 'js/auto.js';         // botão de dúvidas nas telas dos plugins com leitura automática ligada
     }
     if ($nudge) {
         $js[] = 'js/aviso.js';

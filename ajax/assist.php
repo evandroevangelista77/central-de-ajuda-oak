@@ -16,6 +16,8 @@ if ((int) Session::getLoginUserID() <= 0) {
     return;
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $ctx = json_decode((string) ($_GET['ctx'] ?? ''), true);
+    \GlpiPlugin\Ajuda\Integrations::setContext(is_array($ctx) ? $ctx : []);
     $reply(200, ['ok' => true] + Assistant::greeting());
     return;
 }

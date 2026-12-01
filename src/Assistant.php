@@ -54,6 +54,16 @@ class Assistant
     /** Mensagem inicial: saudação e atalhos para as categorias principais. */
     public static function greeting(): array
     {
+        // tela de assunto fechado (ex.: CRM): saudação só com as dúvidas do assunto
+        if (($si = Integrations::subjectInfo(Integrations::subject()))) {
+            $first = Ui::firstName();
+            return [
+                'text' => 'Olá' . ($first !== '' ? ", $first" : '') . '! Sou o ' . Settings::get('bot_name') . ".\nNesta tela eu respondo só sobre " . $si['name'] . '.'
+                    . (($pulse = Integrations::pulseOf($si)) !== '' ? "\nAgora: " . $pulse . '.' : '') . "\nPergunte o que quiser (inclusive \"o que está acontecendo?\") ou comece por aqui:",
+                'groups' => $si['groups'], 'chips' => $si['all_chips'],
+                'subject' => ['key' => $si['subject'], 'name' => $si['name'], 'icon' => $si['icon'], 'color' => $si['color']],
+            ];
+        }
         // 1º grupo: navegar no GLPI (base inicial de todo mundo)
         $nav = [
             ['label' => 'Trocar de área', 'icon' => 'ti-sitemap', 'ask' => 'Como trocar de área (entidade) no GLPI'],
@@ -265,6 +275,12 @@ class Assistant
             $thanks = self::reply($convId, $upd, $question, $channel, 'De nada, ' . Ui::firstName() . '! Fico feliz em ajudar. Se precisar de mais alguma coisa, é só chamar.', [], 'thanks');
             Experience::finish($convId);   // fim da interação: nota da conversa
             return $thanks;
+        }
+
+        // assunto fechado (ex.: telas do CRM): responde só com o que é do assunto; nada de base geral, chamados ou formulários
+        if (Integrations::subject() !== '') {
+            [$text, $actions, $chips, $outcome] = Integrations::answerInSubject($question);
+            return self::send($convId, $upd, $question, $channel, $text, [], $actions, $chips, $outcome, 0);
         }
 
         // "quais solicitações posso fazer?" / "que formulários existem?"
