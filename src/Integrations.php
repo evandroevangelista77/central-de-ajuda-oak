@@ -21,6 +21,8 @@ namespace GlpiPlugin\Ajuda;
  *     assunto: responde chamado($q, true) e NADA além disso (sem base de artigos, sem chamados, sem formulários). Pergunta de
  *     outro assunto (ex.: chamados) recebe um aviso e o caminho para o lugar certo.
  *   - 'includes' => ['<assunto>'] (opcional): outros assuntos que este também responde (ex.: o Customer 360 inclui o CRM).
+ *   - 'knowledge' => ['categories' => [...], 'sync' => callable, 'label' => '...'] (opcional): o assunto também responde com os artigos publicados nessas
+ *     categorias da base (Knowledge::fromBase); em Configuração o administrador vê quantos consome e pode sincronizar.
  *   - SEPARAÇÃO RÍGIDA: pergunta que é de outro assunto (claims dele) e não é deste não é respondida: só o aviso e o caminho certo.
  *   - 'examples' = [[rótulo, ícone, pergunta], ...] ou grupos [['title','icon','chips'=>[...]], ...] (saudação do assunto).
  */
@@ -70,10 +72,18 @@ class Integrations
         if ($subject === '') {
             return null;
         }
-        foreach (self::external() as $k => $d) {
-            if ((string) ($d['subject'] ?? '') !== $subject || !self::enabled($k)) {
-                continue;
+        // 1º só os assuntos que o próprio plugin registra (barato); a leitura automática varre todos os plugins e só entra se preciso
+        $found = null;
+        foreach ([false, true] as $withReader) {
+            foreach (self::external($withReader) as $k => $d) {
+                if ((string) ($d['subject'] ?? '') === $subject && self::enabled($k)) {
+                    $found = [$k, $d];
+                    break 2;
+                }
             }
+        }
+        if ($found) {
+            [$k, $d] = $found;
             $ex = $d['examples'] ?? [];
             $ex = is_callable($ex) ? $ex() : $ex;
             $groups = [];
@@ -154,16 +164,48 @@ class Integrations
         if (is_array($r) && isset($r[0]) && is_string($r[0]) && $r[0] !== '') {
             return [$r[0], is_array($r[1] ?? null) ? $r[1] : [], is_array($r[2] ?? null) ? $r[2] : [], 'plugin'];
         }
+        // artigos publicados nas categorias do assunto: o assistente consome a base (os gerados pelo plugin e os criados à mão)
+        if (($kn = $info['integration']['knowledge']['categories'] ?? null) && ($b = Knowledge::fromBase((array) $kn, $question))) {
+            return [$b[0], array_merge($b[1], []), $b[2] ?: $info['chips'], 'article'];
+        }
         if ($other) {
             return ['Aqui eu respondo só sobre ' . $name . '. ' . $other['name'] . ' é outro assunto: ' . $other['how'], array_merge($other['actions'], [$general]), $info['chips'], 'offtopic'];
         }
-        // nunca em branco: sem resposta exata, mostra o que está acontecendo agora no assunto
-        if (($s = $snap())) {
-            return ['Não achei exatamente isso no assunto ' . $name . ', mas veja o que está acontecendo agora:' . "\n\n" . $s[0], array_merge($s[1], [$general]), $s[2] ?: $info['chips'], 'none'];
-        }
-        return ['Não encontrei isso no assunto ' . $name . ". Nesta tela eu respondo só sobre {$name} e não uso a base de outros assuntos."
-            . "\nTente perguntar de outro jeito (por exemplo, citando a tela, o cliente ou o código da oportunidade), escolha uma das dúvidas abaixo ou, se a pergunta for de outro assunto, use o assistente geral do Portal.",
+        // sem resposta: não inventa nem mostra dados soltos; diz o que cabe aqui e oferece as dúvidas do assunto
+        return ['Isso não parece ser do assunto ' . $name . ", ou eu não achei a resposta. Nesta tela eu respondo só sobre {$name} e não uso a base de outros assuntos."
+            . "\nReformule citando a tela, o cliente ou o código, escolha uma das dúvidas abaixo ou, se a pergunta for de outro assunto, use o assistente geral do Portal.",
             [$general], $info['chips'], 'none'];
+    }
+
+    /**
+     * Base de artigos que o assunto consome: ['categories' => [...], 'articles' => N, 'sync' => bool, 'label' => ...] ou null.
+     * Declarada pela integração: 'knowledge' => ['categories' => ['Nome'...], 'sync' => callable, 'label' => 'texto'].
+     */
+    public static function knowledgeInfo(string $key): ?array
+    {
+        $d = self::external()[$key] ?? null;
+        $k = $d['knowledge'] ?? null;
+        if (!is_array($k) || empty($k['categories'])) {
+            return null;
+        }
+        return ['categories' => array_values((array) $k['categories']), 'articles' => Knowledge::articleCount((array) $k['categories']), 'sync' => is_callable($k['sync'] ?? null),
+            'label' => (string) ($k['label'] ?? implode(', ', (array) $k['categories']))];
+    }
+
+    /** Sincroniza a base do assunto (cria/atualiza os artigos que o plugin gera). @return array{0:bool,1:string} sucesso e mensagem */
+    public static function syncKnowledge(string $key): array
+    {
+        $d = self::external()[$key] ?? null;
+        $fn = $d['knowledge']['sync'] ?? null;
+        if (!is_callable($fn)) {
+            return [false, 'Este assunto não gera artigos sozinho.'];
+        }
+        try {
+            $r = $fn();
+            return [true, is_string($r) && $r !== '' ? $r : 'Base sincronizada.'];
+        } catch (\Throwable $e) {
+            return [false, 'Não consegui sincronizar: ' . $e->getMessage()];
+        }
     }
 
     /** Retrato do momento do assunto: [texto, ações, atalhos] (callable 'snapshot' da integração) ou null. */
@@ -235,7 +277,7 @@ class Integrations
     }
 
     /** Integrações registradas por outros plugins (gancho ajuda_assist). */
-    private static function external(): array
+    private static function external(bool $withReader = true): array
     {
         global $PLUGIN_HOOKS;
         $out = [];
@@ -248,6 +290,9 @@ class Integrations
             } catch (\Throwable $e) {
                 // registro quebrado de outro plugin não derruba o assistente
             }
+        }
+        if (!$withReader) {
+            return $out;
         }
         // leitura automática: qualquer outro plugin ativo pode ser ligado sem código (Reader)
         try {
@@ -270,7 +315,8 @@ class Integrations
         $out = [];
         foreach (self::BUILTIN + self::external() as $k => $d) {
             $out[$k] = ['name' => $d['name'], 'icon' => $d['icon'], 'color' => $d['color'], 'desc' => $d['desc'], 'ready' => true, 'on' => self::enabled($k),
-                'subject' => !empty($d['subject']) ? (string) ($d['subject_name'] ?? $d['name']) : '', 'auto' => !empty($d['auto'])];
+                'subject' => !empty($d['subject']) ? (string) ($d['subject_name'] ?? $d['name']) : '', 'auto' => !empty($d['auto']),
+                'knowledge' => !empty($d['knowledge']['categories']) ? (int) Knowledge::articleCount((array) $d['knowledge']['categories']) : null];
         }
         foreach (Apps::catalog() as $k => $a) {
             // só plugins ativos (as telas nativas do GLPI e a própria Central ficam de fora)

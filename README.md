@@ -70,3 +70,7 @@ GPLv3+.
 - `src/Training.php` gera artigos de ensino (um guia por grupo e a trilha "Como aprender a usar…") a partir do conhecimento que cada plugin mantém para o assistente; `tools/artigos_plugins.php` roda de novo sem duplicar. Em *Levar para outro ambiente*, "Baixar só os artigos de ensino" exporta apenas esses artigos para a produção.
 - Separação rígida: pergunta de outro assunto (por exemplo, chamado dentro do CRM) recebe só o aviso e o caminho certo; um assunto pode incluir outro (`'includes'`).
 
+### Base do assunto e leitura automática (0.34)
+- Uma integração `ajuda_assist` pode declarar `'knowledge' => ['categories' => [...], 'sync' => callable]`: o assunto passa a responder também com os artigos publicados nessas categorias (`Knowledge::fromBase`), inclusive os criados à mão. Em *Configuração → Base de conhecimento dos assuntos* o administrador vê quantos artigos o assunto consome e sincroniza; ao ligar um assunto sem artigos, a base é gerada na hora.
+- `Knowledge::answer(...)` é o motor de perguntas e respostas escritas reaproveitável por qualquer plugin.
+

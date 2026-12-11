@@ -52,6 +52,7 @@ echo "<form method='post' action='" . $e(Menu::url('/front/action.php')) . "' cl
         . "<input class='form-check-input mt-1' type='checkbox' name='assist_plugins[]' value='" . $e($k) . "'" . ($o['on'] ? ' checked' : '') . ($o['ready'] ? '' : ' disabled') . '>'
         . "<span class='aj-fic' style='--c:" . $e($o['color']) . "'><i class='ti " . $e($o['icon']) . "'></i></span>"
         . "<span class='flex-fill'><b>" . $e($o['name']) . '</b>' . ($o['ready'] ? '' : " <span class='badge bg-secondary-lt ms-1'>em breve</span>")
+            . ($o['knowledge'] !== null ? " <span class='badge bg-purple-lt ms-1' title='O assistente também responde com os artigos publicados nas categorias deste assunto'><i class='ti ti-books me-1'></i>consome a base: " . (int) $o['knowledge'] . ' artigo(s)</span>' : '')
             . (!empty($o['auto']) ? " <span class='badge bg-green-lt ms-1' title='Lê o plugin como ele está agora e responde o que existe; as telas ganham o botão de dúvidas sozinhas'><i class='ti ti-radar me-1'></i>leitura automática</span>" : '')
             . (!empty($o['subject']) && empty($o['auto']) ? " <span class='badge bg-blue-lt ms-1' title='As telas do plugin abrem o assistente fechado neste assunto: ele responde só sobre ele'><i class='ti ti-lock me-1'></i>assunto próprio: " . $e($o['subject']) . '</span>' : '')
         . "<br><small class='text-secondary'>" . $e($o['desc']) . '</small></span></label>', array_keys(\GlpiPlugin\Ajuda\Integrations::options()), \GlpiPlugin\Ajuda\Integrations::options()))
@@ -84,6 +85,26 @@ echo "<div class='card mb-3'><div class='card-body d-flex flex-wrap gap-3 align-
 
 // ---------------------------------------------------------------- IA
 $aiOn = Settings::aiEnabled();
+// base de conhecimento dos assuntos que consomem artigos (ligados em "O assistente conversa com")
+$kn = [];
+foreach (\GlpiPlugin\Ajuda\Integrations::options() as $ik => $io) {
+    if ($io['on'] && ($ki = \GlpiPlugin\Ajuda\Integrations::knowledgeInfo($ik))) {
+        $kn[$ik] = [$io, $ki];
+    }
+}
+if ($kn) {
+    echo "<div class='card mb-3' id='base-assuntos'><div class='card-body'><h3 class='card-title'><i class='ti ti-books me-1'></i>Base de conhecimento dos assuntos</h3>"
+        . "<div class='small text-secondary mb-2'>Os assuntos ligados abaixo respondem também com os artigos publicados nas categorias deles: os que o plugin gera e os que você criar à mão nessas categorias (o assistente aprende sozinho, sem configurar nada). Ao ligar um assunto sem artigos, a base é gerada na hora.</div>"
+        . "<div class='list-group'>";
+    foreach ($kn as $ik => [$io, $ki]) {
+        echo "<div class='list-group-item d-flex align-items-center gap-2'><span class='aj-fic' style='--c:" . $e($io['color']) . "'><i class='ti " . $e($io['icon']) . "'></i></span>"
+            . "<span class='flex-fill'><b>" . $e($io['subject'] ?: $io['name']) . "</b><br><small class='text-secondary'>" . (int) $ki['articles'] . ' artigo(s) publicado(s) em: ' . $e($ki['label']) . '</small></span>'
+            . ($ki['sync'] ? Menu::actionForm('knowledge_sync', ['key' => $ik], "<button class='btn btn-outline-primary btn-sm' type='submit'><i class='ti ti-refresh me-1'></i>Sincronizar agora</button>") : '')
+            . '</div>';
+    }
+    echo '</div></div></div>';
+}
+
 echo "<form method='post' action='" . $e(Menu::url('/front/action.php')) . "' class='card mb-3' id='ia'>" . Menu::csrf() . "<input type='hidden' name='do' value='ai_save'>"
     . "<div class='card-body'><h3 class='card-title'><i class='ti ti-sparkles me-1'></i>Assistente com IA " . Ui::badge($aiOn ? 'Ligada' : 'Desligada', $aiOn ? '#22c55e' : '#94a3b8') . "</h3>"
     . "<div class='small text-secondary mb-3'>Sem IA, o assistente responde com o artigo mais aderente (resumo e passos). Com IA, o modelo escreve a resposta <b>somente</b> a partir dos artigos encontrados pela busca e cita a fonte. "

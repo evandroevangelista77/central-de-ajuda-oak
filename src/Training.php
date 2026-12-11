@@ -3,7 +3,7 @@
 namespace GlpiPlugin\Ajuda;
 
 /**
- * Ensino dos plugins: artigos da base que ensinam a usar o CRM, o Customer 360 e a Central de Chamados, gerados a partir do
+ * Ensino dos plugins: artigos da base que ensinam a usar o CRM, o Customer 360, a Central de Chamados e o OAK Travel, gerados a partir do
  * conhecimento que cada plugin já mantém para o assistente (perguntas e respostas por grupo), e a trilha de aprendizado do assistente.
  *
  *  - Training::build() cria/atualiza (idempotente, por título) uma categoria por plugin ("Usando o CRM"...), um artigo por grupo
@@ -19,7 +19,10 @@ class Training
     public const PLUGINS = [
         'crm' => ['CRM', 'Usando o CRM', 'ti-message-2', '#10b981', 'o CRM'],
         'customer360' => ['Customer 360', 'Usando o Customer 360', 'ti-target-arrow', '#6366f1', 'o Customer 360'],
+        'gestaoeventos' => ['Gestão de Eventos', 'Usando a Gestão de Eventos', 'ti-calendar-event', '#f97316', 'a Gestão de Eventos'],
         'chamados' => ['Central de Chamados', 'Usando a Central de Chamados', 'ti-ticket', '#0ea5e9', 'a Central de Chamados'],
+        'qualidade360' => ['Qualidade 360', 'Usando o Qualidade 360', 'ti-certificate', '#2f9e44', 'o Qualidade 360'],
+        'oaktravel' => ['OAK Travel', 'Usando o OAK Travel', 'ti-plane-departure', '#0ea5e9', 'o OAK Travel'],
     ];
 
     /** Nomes das categorias de ensino (usado para exportar só estes artigos). */
@@ -47,6 +50,24 @@ class Training
                         return null;
                     }
                     $K = \GlpiPlugin\Customer360\Assistente::class;
+                    return ['groups' => $K::GROUPS, 'topics' => array_values(array_map(fn ($t) => [$t[0], $t[1], $t[3]], $K::topics()))];
+                case 'gestaoeventos':
+                    if (!class_exists(\GlpiPlugin\Gestaoeventos\Assistente::class)) {
+                        return null;
+                    }
+                    $K = \GlpiPlugin\Gestaoeventos\Assistente::class;
+                    return ['groups' => $K::GROUPS, 'topics' => array_values(array_map(fn ($t) => [$t[0], $t[1], $t[3]], $K::topics()))];
+                case 'oaktravel':
+                    if (!class_exists(\GlpiPlugin\Oaktravel\Assistente::class)) {
+                        return null;
+                    }
+                    $K = \GlpiPlugin\Oaktravel\Assistente::class;
+                    return ['groups' => $K::GROUPS, 'topics' => array_values(array_map(fn ($t) => [$t[0], $t[1], $t[3]], $K::topics()))];
+                case 'qualidade360':
+                    if (!class_exists(\GlpiPlugin\Qualidade360\Assistente::class)) {
+                        return null;
+                    }
+                    $K = \GlpiPlugin\Qualidade360\Assistente::class;
                     return ['groups' => $K::GROUPS, 'topics' => array_values(array_map(fn ($t) => [$t[0], $t[1], $t[3]], $K::topics()))];
                 case 'chamados':
                     if (!class_exists(\GlpiPlugin\Chamados\Guide::class)) {

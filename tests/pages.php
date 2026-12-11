@@ -980,6 +980,47 @@ if (in_array('customer360', $have, true) && GlpiPlugin\Ajuda\Integrations::subje
 }
 Settings::set(['assist_plugins' => $sepKeep]);
 
+
+// ---------------------------------------------------------------- assunto que consome a base (knowledge)
+$keepKn = Settings::get('assist_plugins');
+$hadKn = $PLUGIN_HOOKS['ajuda_assist']['zorbaknow'] ?? null;
+$knCat = Category::save(0, ['name' => 'Teste AJ zorbaknow', 'icon' => 'ti-folder', 'color' => '#10b981', 'is_active' => 1]);
+$knSynced = 0;
+$PLUGIN_HOOKS['ajuda_assist']['zorbaknow'] = function () use (&$knSynced) {
+    return ['key' => 'zorbaknow', 'subject' => 'zorbaknow', 'subject_name' => 'ZorbaKnow', 'name' => 'ZorbaKnow', 'icon' => 'ti-books', 'color' => '#10b981', 'desc' => 'teste',
+        'answer' => fn (string $q, bool $strict = false): ?array => null,
+        'claims' => fn (string $q): bool => false,
+        'knowledge' => ['categories' => ['Teste AJ zorbaknow'], 'label' => 'Teste AJ zorbaknow', 'sync' => function () use (&$knSynced) { $knSynced++; return 'Sincronizado de teste.'; }],
+    ];
+};
+Settings::set(['assist_plugins' => $keepKn . ',zorbaknow']);
+$ki = GlpiPlugin\Ajuda\Integrations::knowledgeInfo('zorbaknow');
+$ok('base do assunto: informa as categorias, 0 artigo e que dá para sincronizar', $ki && $ki['articles'] === 0 && $ki['sync'] && $ki['categories'] === ['Teste AJ zorbaknow']);
+[$sOk, $sMsg] = GlpiPlugin\Ajuda\Integrations::syncKnowledge('zorbaknow');
+$ok('base do assunto: sincronizar chama o plugin e devolve a mensagem', $sOk && $sMsg === 'Sincronizado de teste.' && $knSynced === 1);
+$aidKn = Article::save(0, ['title' => 'Como girar a manivela zorbaknow', 'categories_id' => $knCat, 'summary' => 'Girar a manivela zorbaknow.', 'intro' => 'A manivela zorbaknow gira para a direita.', 'keywords' => 'zorbaknow manivela'],
+    [['title' => 'Passo', 'body' => 'Segure a manivela zorbaknow e gire para a direita.']], 'publish');
+$ok('base do assunto: conta os artigos publicados nas categorias', GlpiPlugin\Ajuda\Integrations::knowledgeInfo('zorbaknow')['articles'] === 1 && (GlpiPlugin\Ajuda\Integrations::options()['zorbaknow']['knowledge'] ?? -1) === 1);
+GlpiPlugin\Ajuda\Integrations::setContext(['subject' => 'zorbaknow']);
+$rk = Assistant::ask(0, 'como girar a manivela zorbaknow?', 'widget');
+$ok('base do assunto: o assistente responde com o artigo da categoria (consome a base), com botão do artigo', str_contains($rk['text'], 'zorbaknow') && str_contains($rk['text'], 'direita') && (bool) array_filter($rk['actions'], fn ($a) => str_contains($a['url'], 'artigo.php?id=' . $aidKn)));
+$rk2 = Assistant::ask(0, 'quanto custa o ingresso do circo?', 'widget');
+$ok('base do assunto: o que não está na base não é inventado', !str_contains($rk2['text'], 'zorbaknow'));
+GlpiPlugin\Ajuda\Integrations::setContext([]);
+$rk3 = Assistant::ask(0, 'como girar a manivela zorbaknow?', 'portal');
+$ok('base do assunto: fora da tela do assunto, a conversa geral segue com a base inteira', $rk3['text'] !== '');
+Db::delete('steps', ['articles_id' => $aidKn]);
+Db::delete('terms', ['articles_id' => $aidKn]);
+Db::delete('articles', ['id' => $aidKn]);
+Db::delete('categories', ['id' => $knCat]);
+Category::reset();
+Settings::set(['assist_plugins' => $keepKn]);
+if ($hadKn === null) {
+    unset($PLUGIN_HOOKS['ajuda_assist']['zorbaknow']);
+} else {
+    $PLUGIN_HOOKS['ajuda_assist']['zorbaknow'] = $hadKn;
+}
+
 // ---------------------------------------------------------------- ensino dos plugins (artigos + trilha + exportação)
 $built = GlpiPlugin\Ajuda\Training::build();
 $ok('ensino: gera artigos para os plugins com assistente ativo (' . implode(', ', array_keys($built)) . ')', count($built) >= 1);

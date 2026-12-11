@@ -167,8 +167,17 @@ try {
             break;
 
         // ------------------------------------------------------------ configuração
+        case 'knowledge_sync':
+            Access::require(Access::canConfigure());
+            [$okSync, $msg] = \GlpiPlugin\Ajuda\Integrations::syncKnowledge((string) ($_POST['key'] ?? ''));
+            if (!$okSync) {
+                throw new RuleException($msg);
+            }
+            $go = Menu::url('/front/config.php#base-assuntos');
+            break;
         case 'config_save':
             Access::require(Access::canConfigure());
+            $assistBefore = array_filter(explode(',', Settings::get('assist_plugins')));
             Settings::set([
                 'portal_title' => Db::text($_POST['portal_title'] ?? '', 150) ?: Settings::DEFAULTS['portal_title'],
                 'portal_subtitle' => Db::text($_POST['portal_subtitle'] ?? '', 400),
@@ -191,6 +200,14 @@ try {
                 'landing_profiles' => implode(',', array_map('intval', (array) ($_POST['landing_profiles'] ?? []))),
             ]);
             $msg = 'Configuração salva.';
+            // assunto recém-ligado que consome a base e ainda não tem artigos: gera a base na hora (o assistente passa a consumir)
+            foreach (array_diff(array_filter(explode(',', Settings::get('assist_plugins'))), $assistBefore) as $newKey) {
+                $ki = \GlpiPlugin\Ajuda\Integrations::knowledgeInfo($newKey);
+                if ($ki && $ki['sync'] && $ki['articles'] === 0) {
+                    [$okSync, $syncMsg] = \GlpiPlugin\Ajuda\Integrations::syncKnowledge($newKey);
+                    $msg .= ' ' . $syncMsg;
+                }
+            }
             $go = Menu::url('/front/config.php');
             break;
         case 'ai_save':

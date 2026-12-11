@@ -84,12 +84,30 @@ class Menu
         return $h . '</nav>';
     }
 
+    /** Menu lateral: uma só entrada. As telas do plugin ficam em abas no topo de cada página (padrão do NOC 360). */
+    public static function sideContent(): array
+    {
+        $items = self::content();
+        if (!$items) {
+            return [];
+        }
+        $first = reset($items);
+        return [self::SECTOR => ['title' => 'Central de Ajuda', 'page' => $first['page'], 'icon' => $first['icon']]];
+    }
+
+    /** Barra do plugin no topo: marca + abas (padrão OAK; ver AppBar). Sem $active, acha a aba pelo endereço. */
+    public static function tabs(string $active = ''): string
+    {
+        $items = self::content();
+        return count($items) < 2 ? '' : AppBar::render($items, $active, ['key' => 'ajuda', 'name' => 'Central de Ajuda', 'icon' => 'ti ti-lifebuoy', 'color' => '#0a959b']);
+    }
+
     public static function header(string $title, string $item): void
     {
         if (Access::isHelpdesk()) {
             \Html::helpHeader($title, 'plugins', 'ajuda');
         } else {
-            \Html::header($title, '', self::SECTOR, $item);
+            \Html::header($title, '', self::SECTOR, self::SECTOR);
         }
         $css = dirname(__DIR__) . '/public/css/ajuda.css';
         echo "<link rel='stylesheet' href='" . Ui::e(self::url('/css/ajuda.css') . '?v=' . PLUGIN_AJUDA_VERSION . '-' . @filemtime($css)) . "'>";
@@ -97,6 +115,7 @@ class Menu
         echo "<script>window.AJ=" . json_encode([
             'ajax' => self::url('/ajax/'), 'front' => self::url('/front/'), 'bot' => Settings::get('bot_name'),
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . ";</script>";
+        echo self::tabs($item);
     }
 
     public static function script(string $file): string

@@ -12,7 +12,7 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Ajuda\Access;
 use GlpiPlugin\Ajuda\Menu;
 
-define('PLUGIN_AJUDA_VERSION', '0.33.0');
+define('PLUGIN_AJUDA_VERSION', '0.34.0');
 define('PLUGIN_AJUDA_MIN_GLPI', '11.0.0');
 define('PLUGIN_AJUDA_MAX_GLPI', '12.0.99');
 
@@ -108,7 +108,7 @@ function plugin_ajuda_post_init(): void
 /** Seção "Central de Ajuda" no menu lateral, logo abaixo de Assistência (helpdesk) quando existir. */
 function plugin_ajuda_redefine_menus(array $menu): array
 {
-    $content = Menu::content();
+    $content = Menu::sideContent();
     unset($menu[Menu::SECTOR]);
     if (!$content) {
         return $menu;

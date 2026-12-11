@@ -38,24 +38,29 @@ echo "<div class='card mb-3'><div class='card-body aj-filters'>"
     . "<div class='small text-secondary align-self-end' data-aj-forms-count>" . count($all) . ' ' . (count($all) === 1 ? 'formulário' : 'formulários') . '</div>'
     . '</div></div>';
 
-// destaques
+// destaques: só quando há mais pedidos do que cabem na "vitrine" (senão repetiria o catálogo inteiro)
 $top = Forms::top(6);
-echo "<section class='aj-forms-sec' data-aj-forms-group><h3 class='aj-forms-h'><i class='ti ti-star me-1'></i>Mais pedidos</h3><div class='aj-forms-grid'>";
-foreach ($top as $f) {
-    echo $card($f);
-}
-echo '</div></section>';
-
-// por categoria
-foreach (Forms::byCategory() as $cat => $list) {
-    [$icon, $color] = $look($cat);
-    echo "<details class='aj-forms-sec' open data-aj-forms-group style='--c:$color'><summary class='aj-forms-h'><i class='ti $icon me-1'></i>"
-        . $e($cat) . " <span class='n'>" . count($list) . '</span></summary><div class="aj-forms-grid">';
-    foreach ($list as $f) {
+if (count($all) > count($top)) {
+    echo "<section class='aj-forms-sec aj-forms-top' data-aj-forms-group><h3 class='aj-forms-h'><i class='ti ti-star me-1'></i>Mais pedidos</h3><div class='aj-forms-grid'>";
+    foreach ($top as $f) {
         echo $card($f);
+    }
+    echo '</div></section>';
+}
+
+// por categoria: blocos lado a lado (colunas que se ajustam à largura; nunca mais colunas que blocos), cada bloco com a lista compacta
+$cats = Forms::byCategory();
+echo "<div class='aj-forms-cats' style='columns:340px " . max(1, count($cats)) . "'>";
+foreach ($cats as $cat => $list) {
+    [$icon, $color] = $look($cat);
+    echo "<details class='aj-forms-sec aj-forms-cat' open data-aj-forms-group style='--c:$color'><summary class='aj-forms-h'><span class='aj-fic'><i class='ti $icon'></i></span>"
+        . '<span class="nm">' . $e($cat) . "</span> <span class='n'>" . count($list) . '</span></summary><div class="aj-forms-list">';
+    foreach ($list as $f) {
+        echo Forms::card($f, 'lista');
     }
     echo '</div></details>';
 }
+echo '</div>';
 echo "<div class='aj-forms-empty' data-aj-forms-empty hidden><i class='ti ti-mood-empty'></i> Nenhum pedido com esse nome. "
     . "<a href='#' data-aj-open-chat>Pergunte ao assistente</a> ou <a href='" . $e(Menu::url('/front/abrir.php')) . "'>abra um chamado guiado</a>.</div>";
 

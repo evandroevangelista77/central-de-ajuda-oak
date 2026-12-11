@@ -525,7 +525,9 @@ details.aj-forms-sec > summary::after { content: "\ea5f"; font-family: tabler-ic
 details.aj-forms-sec:not([open]) > summary::after { transform: rotate(-90deg); }
 .aj-forms-h .n { font-size: .72rem; font-weight: 600; padding: 0 .45rem; border-radius: 999px; background: var(--tblr-bg-surface-secondary); color: var(--tblr-secondary); }
 .aj-forms-h .ti { color: var(--c, var(--tblr-primary)); }
-.aj-forms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .6rem; }
+.aj-forms-grid { display: flex; flex-wrap: wrap; gap: .6rem; }
+/* cada cartão cresce para preencher a linha (nunca sobra espaço vazio no fim) e todos da linha ficam da mesma altura */
+.aj-forms-grid > .aj-form-card { flex: 1 1 260px; min-width: 0; }
 .aj-form-card {
     position: relative; display: flex; align-items: flex-start; gap: .7rem; padding: .75rem .85rem; border-radius: 10px; text-decoration: none; color: inherit;
     background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-left: 3px solid var(--c, var(--tblr-primary));
@@ -543,11 +545,11 @@ details.aj-forms-sec:not([open]) > summary::after { transform: rotate(-90deg); }
 .aj-form-card:hover .go { opacity: 1; }
 .aj-forms-empty { padding: 1.2rem; text-align: center; color: var(--tblr-secondary); }
 .aj-forms-empty[hidden] { display: none; }
-.aj-home-forms .aj-forms-grid { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.aj-home-forms .aj-forms-grid > .aj-form-card { flex-basis: 230px; }
 .aj-form-card .tx .sub { font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: var(--c, var(--tblr-secondary)); font-weight: 600; }
 
 /* ---------------------------------------------------------------- modelos do cartão de formulário */
-.aj-form-card.m-destaque { grid-column: span 2; padding: 1rem 1.1rem; border-left-width: 4px;
+.aj-form-card.m-destaque { flex: 2 1 540px; padding: 1rem 1.1rem; border-left-width: 4px;
     background: color-mix(in srgb, var(--c) 14%, var(--tblr-bg-surface)); border-color: color-mix(in srgb, var(--c) 45%, var(--tblr-border-color)); }
 .aj-form-card.m-destaque .ic { width: 52px; height: 52px; border-radius: 12px; font-size: 1.7rem; color: #fff; background: var(--c); }
 .aj-form-card.m-destaque .tx b { font-size: 1.05rem; }
@@ -557,7 +559,7 @@ details.aj-forms-sec:not([open]) > summary::after { transform: rotate(-90deg); }
 .aj-form-card.m-compacto .tx small, .aj-form-card.m-compacto .tx .sub { display: none; }
 .aj-form-card.m-compacto .go { align-self: center; }
 .aj-form-card.dim { opacity: .45; }
-@media (max-width: 640px) { .aj-form-card.m-destaque { grid-column: auto; } }
+@media (max-width: 640px) { .aj-forms-grid > .aj-form-card, .aj-forms-grid > .aj-form-card.m-destaque { flex-basis: 100%; } }
 
 /* tela Formulários no Portal */
 .aj-fkpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .6rem; margin-bottom: 1rem; }
@@ -573,7 +575,7 @@ details.aj-forms-sec:not([open]) > summary::after { transform: rotate(-90deg); }
 .aj-fmodel input { margin-top: .25rem; accent-color: var(--tblr-primary); }
 .aj-fmodel span { display: flex; flex-direction: column; }
 .aj-fmodel small { color: var(--tblr-secondary); font-size: .76rem; line-height: 1.3; }
-.aj-fprev { grid-template-columns: 1fr 1fr; }
+.aj-fprev { display: grid; grid-template-columns: 1fr 1fr; }
 .aj-fprev .aj-form-card:not(.m-destaque) { grid-column: span 2; }
 .aj-fic { flex: none; width: 34px; height: 34px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.15rem;
     color: var(--c); background: color-mix(in srgb, var(--c) 15%, transparent); }
@@ -670,3 +672,29 @@ form:has(select[data-aj-ai-provider] option[value='custom']:checked) .aj-ai-box[
 .aj-subj { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .65rem; border-radius: 999px; font-size: .75rem; font-weight: 600; white-space: nowrap;
   color: var(--c, var(--tblr-primary)); background: color-mix(in srgb, var(--c, var(--tblr-primary)) 14%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--tblr-primary)) 40%, transparent); }
 .aj-subj .ti { font-size: 1rem; }
+
+/* Solicitações: botão "Abrir" sempre no pé do cartão, descrição limitada a 3 linhas (cartões da mesma linha ficam alinhados) */
+.aj-forms-grid > .aj-form-card .tx small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.aj-forms-grid > .aj-form-card { align-items: stretch; }
+.aj-forms-grid > .aj-form-card .go { margin-top: auto; align-self: flex-end; }
+.aj-forms-grid > .aj-form-card.m-compacto { align-items: center; }
+/* blocos por categoria: colunas que preenchem a largura, sem buracos entre os blocos */
+.aj-forms-cats { column-gap: .9rem; }
+.aj-forms-cat { display: inline-block; width: 100%; break-inside: avoid; margin: 0 0 .9rem; padding: .35rem .55rem .55rem; border-radius: 12px;
+  background: var(--tblr-bg-surface); border: 1px solid var(--tblr-border-color); border-top: 3px solid var(--c, var(--tblr-primary)); }
+.aj-forms-cat > summary.aj-forms-h { margin: 0; padding: .45rem .25rem; }
+.aj-forms-cat > summary .aj-fic { width: 30px; height: 30px; font-size: 1.05rem; }
+.aj-forms-cat > summary .nm { flex: 1 1 auto; }
+.aj-forms-list { display: flex; flex-direction: column; gap: .15rem; }
+.aj-form-card.m-lista { padding: .5rem .55rem; border: 0; border-left: 0; border-radius: 9px; background: transparent; align-items: center; gap: .6rem; }
+.aj-form-card.m-lista:hover { background: color-mix(in srgb, var(--c) 10%, transparent); transform: none; box-shadow: none; }
+.aj-form-card.m-lista .ic { width: 30px; height: 30px; font-size: 1rem; border-radius: 8px; background: color-mix(in srgb, var(--c) 15%, transparent); color: var(--c); }
+.aj-form-card.m-lista .tx { gap: 0; }
+.aj-form-card.m-lista .tx .sub { display: none; }
+.aj-form-card.m-lista .tx b { font-size: .88rem; line-height: 1.3; }
+.aj-form-card.m-lista .tx small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .75rem; }
+.aj-form-card.m-lista .pin { position: static; order: 3; font-size: .8rem; }
+.aj-form-card.m-lista .go { align-self: center; opacity: .55; font-size: 0; }
+.aj-form-card.m-lista .go i { font-size: .95rem; }
+.aj-form-card.m-lista:hover .go { opacity: 1; }
+@media (max-width: 700px) { .aj-forms-cats { columns: 1 !important; } }

@@ -195,12 +195,13 @@ class Forms
     }
 
     /** Cartão de um formulário (Portal e página Solicitações). */
-    public static function card(array $f): string
+    /** @param string $as '' = o visual escolhido para o formulário; 'lista' = linha compacta dos blocos de categoria */
+    public static function card(array $f, string $as = ''): string
     {
         [$icon, $color] = self::look($f['category']);
         $icon = preg_match('/^ti-[a-z0-9-]{1,50}$/', (string) ($f['icon'] ?? '')) ? $f['icon'] : $icon;
         $color = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($f['color'] ?? '')) ? $f['color'] : $color;
-        $model = isset(self::MODELS[$f['model'] ?? '']) ? $f['model'] : 'card';
+        $model = $as === 'lista' ? 'lista' : (isset(self::MODELS[$f['model'] ?? '']) ? $f['model'] : 'card');
         $e = fn ($v) => Ui::e($v);
         $text = mb_strtolower($f['name'] . ' ' . $f['desc'] . ' ' . $f['category'] . ' ' . ($f['keywords'] ?? ''));
         return "<a class='aj-form-card m-$model' style='--c:$color' href='" . $e($f['url']) . "' data-aj-form data-text='" . $e($text) . "'>"
