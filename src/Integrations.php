@@ -244,10 +244,10 @@ class Integrations
         if ($current !== 'chamados' && !in_array('chamados', $includes, true) && self::enabled('chamados') && (TicketStatus::detect($question) || preg_match('/\b(chamad\w*|tickets?|incidentes?)\b/u', $f))) {
             $actions = [];
             $apps = Apps::visible();
-            if (isset($apps['chamados']['url'])) {
-                $actions[] = ['kind' => 'app', 'label' => 'Abrir a Central de Chamados', 'icon' => 'ti-ticket', 'url' => (string) $apps['chamados']['url']];
+            if (isset($apps['newfront']['url'])) {
+                $actions[] = ['kind' => 'app', 'label' => 'Abrir o NewFront', 'icon' => 'ti-ticket', 'url' => (string) $apps['newfront']['url']];
             }
-            return ['name' => 'Chamados', 'how' => 'pergunte no assistente geral do Portal (ele informa o status e orienta) ou abra a Central de Chamados.', 'actions' => $actions];
+            return ['name' => 'Chamados', 'how' => 'pergunte no assistente geral do Portal (ele informa o status e orienta) ou abra o NewFront.', 'actions' => $actions];
         }
         foreach (self::external() as $k => $d) {
             $sub = (string) ($d['subject'] ?? '');
@@ -321,7 +321,7 @@ class Integrations
         foreach (Apps::catalog() as $k => $a) {
             // só plugins ativos (as telas nativas do GLPI e a própria Central ficam de fora)
             $plugin = (string) ($a['plugin'] ?? '');
-            if ($plugin === '' || $plugin === 'ajuda' || isset($out[$k]) || isset($out[$plugin]) || isset($out[Reader::PREFIX . $plugin]) || !\Plugin::isPluginActive($plugin)) {
+            if ($plugin === '' || $plugin === 'ajuda' || $plugin === 'newfront' || isset($out[$k]) || isset($out[$plugin]) || isset($out[Reader::PREFIX . $plugin]) || !\Plugin::isPluginActive($plugin)) {
                 continue;
             }
             $out[$k] = ['name' => (string) $a['name'], 'icon' => (string) $a['icon'], 'color' => (string) $a['color'],

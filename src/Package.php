@@ -29,7 +29,7 @@ class Package
         'ajustes' => ['Ajustes gerais', 'ti-adjustments', 'Textos do portal e do assistente, integrações, aviso pós-login, página inicial (perfis pelo nome), "O assistente conversa com", sugestão de categoria e revalidação. A chave da IA nunca vai no arquivo.'],
     ];
 
-    private const GENERAL = ['portal_title', 'portal_subtitle', 'bot_name', 'offtopic_text', 'review_months', 'inject_native', 'entity_nav', 'nudge_on', 'nudge_secs', 'forms_auto',
+    private const GENERAL = ['portal_title', 'portal_subtitle', 'bot_name', 'offtopic_text', 'review_months', 'inject_native', 'entity_nav', 'brand_favicon', 'nudge_on', 'nudge_secs', 'forms_auto',
         'suggest_min', 'suggest_gap', 'clf_months', 'ticket_type', 'esc_on', 'landing_mode', 'home_replace', 'assist_plugins', 'ai_provider', 'ai_model', 'ai_effort', 'ai_max_articles',
         'ai_model_openai', 'ai_model_gemini', 'ai_model_grok', 'ai_model_custom', 'ai_endpoint', 'ai_deployment', 'ai_api_version'];   // as chaves de IA nunca vão
 

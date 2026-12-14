@@ -375,6 +375,8 @@ a.aj-dr-item:hover { border-color: var(--oc, #3b82f6); background: color-mix(in 
 .aj-top-meta .brand { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--tblr-primary); }
 .aj-top-meta .sep { width: 4px; height: 4px; border-radius: 50%; background: var(--tblr-secondary); opacity: .6; }
 .aj-top h1 { font-size: clamp(1.6rem, 1.1rem + 1.6cqi, 2.15rem); font-weight: 700; letter-spacing: -.015em; margin: 0 0 .35rem; }
+.aj-top .aj-welcome { font-size: 1.02rem; color: var(--tblr-body-color); margin: 0 0 .35rem; }
+.aj-top .aj-welcome strong { color: var(--tblr-primary); font-weight: 700; }
 .aj-top-main > p { color: var(--tblr-secondary); margin: 0 0 1.2rem; max-width: 62ch; font-size: .95rem; }
 .aj-top .aj-search { max-width: none; }
 .aj-top-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .8rem; font-size: .8rem; }

@@ -192,8 +192,8 @@ class TicketStatus
         }
         // pendência (Central de Chamados / moreticket)
         $pend = [];
-        $pc = '\\GlpiPlugin\\Chamados\\Pending';
-        if (class_exists($pc) && \Plugin::isPluginActive('chamados')) {
+        $pc = '\\GlpiPlugin\\Newfront\\Pending';
+        if (class_exists($pc) && \Plugin::isPluginActive('newfront')) {
             try {
                 foreach ($pc::current($ids) as $tid => $row) {
                     $info = $pc::info($row);
@@ -209,7 +209,7 @@ class TicketStatus
             $ents[(int) $e['id']] = str_replace(' > ', ' › ', (string) $e['completename']);
         }
         $now = date('Y-m-d H:i:s');
-        $chamados = \Plugin::isPluginActive('chamados');
+        $chamados = \Plugin::isPluginActive('newfront');
         global $CFG_GLPI;
         $out = [];
         foreach ($rows as $r) {
@@ -221,7 +221,7 @@ class TicketStatus
                 'entity' => $ents[(int) $r['entities_id']] ?? '', 'opened' => (string) $r['date'], 'updated' => (string) $r['date_mod'],
                 'assigned' => array_values(array_unique(array_filter($assign[$id] ?? []))), 'last' => $lastAct[$id] ?? null,
                 'pending' => $pend[$id] ?? null, 'sla_due' => $ttr, 'sla_late' => $ttr !== '' && !$closed && $ttr < $now,
-                'url' => $chamados ? ($CFG_GLPI['root_doc'] ?? '') . '/plugins/chamados/front/ficha.php?id=' . $id : \Ticket::getFormURLWithID($id),
+                'url' => $chamados ? ($CFG_GLPI['root_doc'] ?? '') . '/plugins/newfront/front/ficha.php?id=' . $id : \Ticket::getFormURLWithID($id),
             ];
         }
         return $out;
@@ -287,9 +287,9 @@ class TicketStatus
             . implode("\n", array_map(fn ($x) => '• ' . self::lineText($x), $r['items']))
             . "\n\nPergunte \"status do chamado <número>\" para ver os detalhes de um deles.";
         $actions = array_map(fn ($x) => ['kind' => 'app', 'label' => "#{$x['id']}", 'icon' => 'ti-ticket', 'url' => $x['url']], $r['items']);
-        if (\Plugin::isPluginActive('chamados')) {
+        if (\Plugin::isPluginActive('newfront')) {
             global $CFG_GLPI;
-            $actions[] = ['kind' => 'app', 'label' => 'Ver todos na Central de Chamados', 'icon' => 'ti-list-details', 'url' => ($CFG_GLPI['root_doc'] ?? '') . '/plugins/chamados/front/painel.php'];
+            $actions[] = ['kind' => 'app', 'label' => 'Ver todos no NewFront', 'icon' => 'ti-list-details', 'url' => ($CFG_GLPI['root_doc'] ?? '') . '/plugins/newfront/front/painel.php'];
         }
         return [$text, $actions];
     }

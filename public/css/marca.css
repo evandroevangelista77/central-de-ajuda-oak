@@ -1,0 +1,11 @@
+/* Marca OAK One no menu lateral: símbolo animado (SVG) + nome empilhado, alinhados à esquerda. Só troca a imagem do logo do GLPI. */
+.navbar-brand { justify-content: flex-start !important; padding-left: 16px !important; }
+.navbar-brand .glpi-logo {
+  width: 150px !important;
+  height: 56px !important;
+  margin: 0 !important;
+  background:
+    url('../img/oak-one-simbolo-animado.svg') left center / 56px 56px no-repeat,
+    url('../img/oak-one-texto-empilhado.png') 62px center / auto 46px no-repeat !important;
+  filter: drop-shadow(0 2px 10px rgba(40, 190, 110, .25));
+}

@@ -20,7 +20,7 @@ class Training
         'crm' => ['CRM', 'Usando o CRM', 'ti-message-2', '#10b981', 'o CRM'],
         'customer360' => ['Customer 360', 'Usando o Customer 360', 'ti-target-arrow', '#6366f1', 'o Customer 360'],
         'gestaoeventos' => ['Gestão de Eventos', 'Usando a Gestão de Eventos', 'ti-calendar-event', '#f97316', 'a Gestão de Eventos'],
-        'chamados' => ['Central de Chamados', 'Usando a Central de Chamados', 'ti-ticket', '#0ea5e9', 'a Central de Chamados'],
+        'newfront' => ['NewFront', 'Usando o NewFront', 'ti-ticket', '#0ea5e9', 'o NewFront'],
         'qualidade360' => ['Qualidade 360', 'Usando o Qualidade 360', 'ti-certificate', '#2f9e44', 'o Qualidade 360'],
         'oaktravel' => ['OAK Travel', 'Usando o OAK Travel', 'ti-plane-departure', '#0ea5e9', 'o OAK Travel'],
     ];
@@ -69,11 +69,11 @@ class Training
                     }
                     $K = \GlpiPlugin\Qualidade360\Assistente::class;
                     return ['groups' => $K::GROUPS, 'topics' => array_values(array_map(fn ($t) => [$t[0], $t[1], $t[3]], $K::topics()))];
-                case 'chamados':
-                    if (!class_exists(\GlpiPlugin\Chamados\Guide::class)) {
+                case 'newfront':
+                    if (!class_exists(\GlpiPlugin\Newfront\Guide::class)) {
                         return null;
                     }
-                    $G = \GlpiPlugin\Chamados\Guide::class;
+                    $G = \GlpiPlugin\Newfront\Guide::class;
                     $topics = [];
                     foreach ($G::topics() as $k => $t) {
                         $topics[] = [$t[0], $t[1], $G::text($k, 0)];

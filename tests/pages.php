@@ -222,8 +222,8 @@ if (isset($vis['oaktracking'])) {
     $ok('"apontar horas" leva ao OAK Tracking', ($route('preciso apontar minhas horas da semana')[0] ?? '') === 'oaktracking');
 }
 $m = Apps::match('onde eu abro um chamado ?');
-// com o plugin Central de Chamados ativo, o atalho "Abrir chamado" dele pode vir primeiro
-$ok('"onde eu abro um chamado" leva ao chamado guiado', in_array(($m[0]['app']['key'] ?? '') . '|' . ($m[0]['shortcut']['label'] ?? ''), ['tickets|Abrir chamado guiado', 'chamados|Abrir chamado'], true));
+// com o plugin NewFront ativo, o atalho "Abrir chamado" dele pode vir primeiro
+$ok('"onde eu abro um chamado" leva ao chamado guiado', in_array(($m[0]['app']['key'] ?? '') . '|' . ($m[0]['shortcut']['label'] ?? ''), ['tickets|Abrir chamado guiado', 'newfront|Abrir chamado'], true));
 $ok('problema técnico não vira sistema', $route("$tag minha vpn não conecta de casa") === []);
 $ok('pergunta "quais sistemas posso acessar" reconhecida', Apps::isCatalogQuestion('Quais sistemas posso acessar?'));
 $cat1 = Assistant::ask(0, 'Quais sistemas posso acessar?', 'portal');
@@ -905,7 +905,7 @@ if ($hadHook === null) {
 
 // ---------------------------------------------------------------- leitura automática de plugins (Reader)
 $cands = GlpiPlugin\Ajuda\Reader::candidates();
-$ok('leitor: plugins com assistente próprio (CRM, Customer 360, Chamados) não entram na leitura automática', !array_intersect(['crm', 'customer360', 'chamados'], array_keys($cands)));
+$ok('leitor: plugins com assistente próprio (CRM, Customer 360, Chamados) não entram na leitura automática', !array_intersect(['crm', 'customer360', 'newfront'], array_keys($cands)));
 if ($cands) {
     $pl = array_key_first($cands);
     $keepAuto = Settings::get('assist_plugins');
@@ -941,8 +941,8 @@ if ($cands) {
 
 // ---------------------------------------------------------------- separação rígida de assuntos (chamados × comercial)
 $sepKeep = Settings::get('assist_plugins');
-$have = array_filter(['crm', 'customer360', 'chamados'], fn ($sj) => Plugin::isPluginActive($sj));
-$want = array_unique(array_merge(explode(',', $sepKeep), ['chamados_guia', 'crm', 'customer360']));
+$have = array_filter(['crm', 'customer360', 'newfront'], fn ($sj) => Plugin::isPluginActive($sj));
+$want = array_unique(array_merge(explode(',', $sepKeep), ['newfront_guia', 'crm', 'customer360']));
 Settings::set(['assist_plugins' => implode(',', array_filter($want))]);
 $warn = fn (string $subject, string $q, string $name) => str_starts_with(Assistant::ask(0, $q, 'widget')['text'] ?? '', 'Aqui eu respondo só sobre ' . $name . '.');
 $inSubject = function (string $subject, callable $fn) {
@@ -961,7 +961,7 @@ if (in_array('crm', $have, true) && GlpiPlugin\Ajuda\Integrations::subjectInfo('
     $ok('separação: o aviso do CRM mostra o caminho certo (Central de Chamados / assistente geral) e não traz dados de chamado', !str_contains($r['text'], '#') && !empty(array_filter($r['actions'], fn ($a) => str_contains($a['url'], 'assistente.php'))));
     $ok('separação: dentro do CRM, pergunta do próprio CRM continua respondida', !$warn('crm', 'quais clientes fecharam?', 'CRM') && !$warn('crm', 'como registro uma entrada', 'CRM'));
 }
-if (in_array('chamados', $have, true) && GlpiPlugin\Ajuda\Integrations::subjectInfo('chamados')) {
+if (in_array('newfront', $have, true) && GlpiPlugin\Ajuda\Integrations::subjectInfo('chamados')) {
     $cq = ['quais clientes fecharam?', 'como registro uma entrada no funil', 'quanto tenho em aberto no funil?', 'qual cliente está mais próximo de fechar?', 'como marco a venda como ganha', 'como está a carteira?', 'quais renovações vencem?', 'qual o health score das contas', 'quais contratos vencidos?', 'status do ciclo CF-00012', 'quais leads estão quentes?'];
     $leak = array_filter($cq, fn ($q) => !$inSubject('chamados', fn () => $warn('chamados', $q, 'Chamados')));
     $ok('separação: dentro de Chamados nenhuma pergunta comercial (CRM, ciclo, Customer 360) é respondida (' . implode(' | ', $leak) . ')', !$leak);
@@ -974,7 +974,7 @@ if (in_array('customer360', $have, true) && GlpiPlugin\Ajuda\Integrations::subje
     if (in_array('crm', $have, true)) {
         $ok('separação: o Customer 360 inclui o CRM (responde, sem aviso)', !$inSubject('customer360', fn () => $warn('customer360', 'quais clientes fecharam?', 'Customer 360')) && !$inSubject('customer360', fn () => $warn('customer360', 'como está a carteira?', 'Customer 360')));
     }
-    if (in_array('chamados', $have, true)) {
+    if (in_array('newfront', $have, true)) {
         $ok('separação: dentro do CRM, pergunta do Customer 360 também recebe só o aviso', $inSubject('crm', fn () => $warn('crm', 'como está o health score da carteira?', 'CRM')));
     }
 }

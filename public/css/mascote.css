@@ -84,7 +84,9 @@
 /* aviso "precisa de ajuda?" no canto da tela */
 .ajm-dock { position: fixed; right: 1.2rem; bottom: .8rem; z-index: 1060; display: flex; flex-direction: column; align-items: flex-end; gap: .2rem; }
 .ajm-dock .ajm-say { width: min(320px, calc(100vw - 2rem)); margin-right: .4rem; }
-body:has(.aj-fab) .ajm-dock { bottom: 9.6rem; }
+/* aviso depois do login: o mascote do aviso ocupa o lugar do botão "Precisa de ajuda?" (nunca dois assistentes juntos) */
+body:has(.aj-fab) .ajm-dock { bottom: .8rem; }
+body:has(.ajm-dock) .aj-fab { visibility: hidden; }
 .ajm.ajm-out { animation: ajm-outk .35s ease-in forwards; }
 @keyframes ajm-outk { to { transform: translateY(110%) scale(.7); opacity: 0; } }
 

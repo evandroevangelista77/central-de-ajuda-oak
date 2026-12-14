@@ -47,7 +47,9 @@ $bot = Settings::get('bot_name');
 echo "<section class='aj-hero aj-top'><div class='aj-top-grid'><div class='aj-top-main'>"
     // saudação e data pelo relógio do computador de quem abre (ajuda.js); o do servidor fica como reserva
     . "<div class='aj-top-meta'><span class='brand'>" . $e(Settings::get('hub_title')) . "</span><span class='sep' aria-hidden='true'></span><span data-aj-today>" . $e($today) . "</span></div>"
-    . "<h1 data-aj-greet='" . $e($name) . "'>" . $e($hello) . ($name !== '' ? ', ' . $e($name) : '') . "</h1><p>" . $e(Settings::get('hub_subtitle')) . "</p>"
+    . "<h1 data-aj-greet='" . $e($name) . "'>" . $e($hello) . ($name !== '' ? ', ' . $e($name) : '') . "</h1>"
+    . "<p class='aj-welcome'><strong>Bem-vindo ao OAK One</strong>, o seu portal da Oakmont: sistemas, dúvidas e chamados em um só lugar.</p>"
+    . "<p>" . $e(Settings::get('hub_subtitle')) . "</p>"
     . "<form class='aj-search' method='get' action='" . $e(Menu::url('/front/portal.php')) . "' role='search'>"
     . "<div class='aj-search-box'><i class='ti ti-search'></i><input type='search' name='q' autocomplete='off' data-aj-search placeholder='Busque um sistema, uma tela ou descreva o que precisa' aria-label='Pesquisar'>"
     . "<button class='btn btn-primary' type='submit'>Pesquisar</button></div><div class='aj-results' hidden></div></form>"

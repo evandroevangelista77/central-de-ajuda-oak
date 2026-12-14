@@ -12,13 +12,13 @@ use Glpi\Plugin\Hooks;
 use GlpiPlugin\Ajuda\Access;
 use GlpiPlugin\Ajuda\Menu;
 
-define('PLUGIN_AJUDA_VERSION', '0.34.1');
+define('PLUGIN_AJUDA_VERSION', '0.36.7');
 define('PLUGIN_AJUDA_MIN_GLPI', '11.0.0');
 define('PLUGIN_AJUDA_MAX_GLPI', '12.0.99');
 
 function plugin_init_ajuda(): void
 {
-    global $PLUGIN_HOOKS;
+    global $PLUGIN_HOOKS, $CFG_GLPI;
 
     $PLUGIN_HOOKS['csrf_compliant']['ajuda'] = true;
 
@@ -54,8 +54,13 @@ function plugin_init_ajuda(): void
         $inject = $active && GlpiPlugin\Ajuda\Settings::get('inject_native') === '1';
         $entNav = $active && GlpiPlugin\Ajuda\Settings::get('entity_nav') === '1';
         $nudge = $active && GlpiPlugin\Ajuda\Settings::get('nudge_on') === '1';
+        $brand = $active && GlpiPlugin\Ajuda\Settings::get('brand_favicon') === '1';
     } catch (\Throwable $e) {
-        $active = $inject = $entNav = $nudge = false;
+        $active = $inject = $entNav = $nudge = $brand = false;
+    }
+    if ($brand) {
+        // nome da aplicação (título da aba, e-mails, 2FA): "OAK One" no lugar de "GLPI"; vale também na tela de login
+        $CFG_GLPI['app_name'] = 'OAK One';
     }
     $css = $js = [];
     if ($inject) {
@@ -72,6 +77,10 @@ function plugin_init_ajuda(): void
         $js[]  = 'js/mascote.js';
         $js[]  = 'js/formassist.js';   // assistente no preenchimento dos formulários do GLPI
         $js[]  = 'js/auto.js';         // botão de dúvidas nas telas dos plugins com leitura automática ligada
+    }
+    if ($brand) {
+        $css[] = 'css/marca.css';
+        $js[] = 'js/marca-oakone.js';   // ícone da aba do navegador
     }
     if ($nudge) {
         $js[] = 'js/aviso.js';

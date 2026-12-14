@@ -20,6 +20,7 @@ class Settings
         'apps_hidden'       => '',       // sistemas escondidos da vitrine (chaves separadas por vírgula)
         'review_months'     => '6',      // prazo padrão de revalidação de um artigo publicado
         'inject_native'     => '1',      // aviso com artigos sugeridos nos formulários nativos de chamado
+        'brand_favicon'     => '1',      // ícone da aba do navegador: logo do OAK One no lugar do logo do GLPI
         'entity_nav'        => '1',      // troca de área em menu em camadas no lugar da árvore de entidades do GLPI
         'nudge_on'          => '1',      // assistente oferece ajuda se, depois do login, a pessoa não mexeu em nenhuma área
         'nudge_secs'        => '60',     // quanto tempo (segundos) sem mexer em área até o assistente aparecer
